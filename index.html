@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ระบบบันทึกเงินกองกลาง</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root {
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body {
+      background-color: #050811;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Thai', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="date"] {
+      color-scheme: dark;
+      min-height: 48px;
+    }
+    select, input {
+      min-height: 48px;
+      font-size: 16px !important;
+    }
+    @media (min-width: 768px) {
+      select, input {
+        min-height: 44px;
+        font-size: 14px !important;
+      }
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    .pb-safe {
+      padding-bottom: calc(5.75rem + var(--safe-bottom));
+    }
+    .bottom-nav-safe {
+      padding-bottom: calc(0.5rem + var(--safe-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#050811] text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200 pb-safe md:pb-10">
+
+  <!-- Top Sticky App Bar -->
+  <header class="sticky top-0 z-30 backdrop-blur-xl bg-[#070b16]/90 border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+          <i class="fa-solid fa-vault text-white text-base"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-white truncate">ระบบบันทึกเงินกองกลาง</h1>
+          <p id="headerSubtitle" class="text-[11px] sm:text-xs text-slate-400 truncate hidden sm:block">
+            ภาพรวมยอดค้างจ่ายและตารางสรุปเงินกองกลางรายปี
+          </p>
+        </div>
+      </div>
+
+      <!-- Desktop Page Switcher -->
+      <div class="hidden md:flex items-center gap-1.5 rounded-xl bg-slate-900/95 border border-slate-800 p-1">
+        <button
+          type="button"
+          id="deskNav-dashboard"
+          onclick="navigatePage('dashboard')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-indigo-600 text-white"
+        >
+          <i class="fa-solid fa-table-cells"></i>
+          <span>ตารางสรุป</span>
+        </button>
+        <button
+          type="button"
+          id="deskNav-income"
+          onclick="navigatePage('income')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white"
+        >
+          <i class="fa-solid fa-circle-plus"></i>
+          <span>บันทึกรายรับ</span>
+        </button>
+        <button
+          type="button"
+          id="deskNav-expense"
+          onclick="navigatePage('expense')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white"
+        >
+          <i class="fa-solid fa-circle-minus"></i>
+          <span>บันทึกรายจ่าย</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          id="refreshBtn"
+          onclick="refreshAllData()"
+          aria-label="รีเฟรชข้อมูล"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 border border-slate-700/80 px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 transition cursor-pointer"
+        >
+          <i id="refreshIcon" class="fa-solid fa-rotate text-sky-400"></i>
+          <span class="hidden sm:inline">รีเฟรช</span>
+        </button>
+        <a
+          href="https://docs.google.com/spreadsheets/d/1IgxERVg2s198R4ZzNz54jJ8XcHLfOh00dK7nG96luac"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition"
+        >
+          <i class="fa-solid fa-table"></i>
+          <span>Sheets</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-6">
+
+    <!-- Self-Mapping Banner (แสดงเฉพาะเมื่อเปิดผ่านแอป LINE และ userId ยังไม่ถูกผูกกับชื่อสมาชิก) -->
+    <section id="liffSelfMappingBanner" class="hidden rounded-2xl bg-gradient-to-r from-sky-950/90 via-indigo-950/80 to-slate-900 border border-sky-400/40 p-4 shadow-lg space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0">
+            <i class="fa-solid fa-user-check text-base"></i>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">ผูกบัญชี LINE กับรายชื่อสมาชิก</h2>
+            <p id="selfMappingDesc" class="text-xs text-sky-200/85 mt-0.5">
+              เลือกชื่อของคุณเพื่อตรวจสอบยอดค้างชำระและใช้งานได้ทันที
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <select
+            id="selfMappingSelect"
+            class="rounded-xl bg-slate-950 border border-sky-500/40 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+          >
+            <option value="">-- เลือกชื่อของคุณ --</option>
+          </select>
+          <button
+            type="button"
+            id="selfMappingSaveBtn"
+            onclick="handleSelfMappingSave()"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 disabled:opacity-60 px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-950 transition cursor-pointer shrink-0"
+          >
+            <i class="fa-solid fa-link"></i>
+            <span>ยืนยันผูกชื่อ</span>
+          </button>
+        </div>
+      </div>
+      <div id="selfMappingStatus" class="hidden text-xs font-medium rounded-xl px-3 py-2"></div>
+    </section>
+
+    <!-- Summary Cards (Mobile Compact Hero + Desktop 4-Card Grid) -->
+    <section id="summaryCardsSection" aria-label="สรุปยอดเงินกองกลาง">
+      <!-- Mobile Compact View -->
+      <div class="sm:hidden rounded-2xl bg-gradient-to-br from-indigo-950/80 via-slate-900 to-slate-950 border border-indigo-500/30 p-4 shadow-lg space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-medium text-indigo-300 block">คงเหลือสุทธิ (ยกมา + รับ - จ่าย)</span>
+            <div id="mobileNetBalance" class="text-2xl font-extrabold text-white tabular-nums tracking-tight mt-0.5">7,509.75 ฿</div>
+          </div>
+          <span class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0">
+            <i class="fa-solid fa-scale-balanced text-base"></i>
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-800/90 text-center">
+          <div class="rounded-xl bg-slate-950/70 px-2 py-1.5">
+            <span class="text-[10px] text-slate-400 block">ยอดยกมา</span>
+            <span id="mobileCarriedOver" class="text-xs font-bold text-emerald-400 tabular-nums">7,509.75 ฿</span>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 px-2 py-1.5">
+            <span class="text-[10px] text-slate-400 block">รายรับรวม</span>
+            <span id="mobileTotalIncome" class="text-xs font-bold text-sky-400 tabular-nums">0 ฿</span>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 px-2 py-1.5">
+            <span class="text-[10px] text-slate-400 block">รายจ่ายรวม</span>
+            <span id="mobileTotalExpense" class="text-xs font-bold text-rose-400 tabular-nums">0 ฿</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop / Tablet 4-Card Grid -->
+      <div class="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="rounded-2xl bg-gradient-to-b from-slate-900/95 to-slate-900/70 border border-slate-800/90 p-4 sm:p-5 shadow-lg">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-medium text-slate-400">ยอดยกมา</span>
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+              <i class="fa-solid fa-clock-rotate-left text-xs sm:text-sm"></i>
+            </span>
+          </div>
+          <div id="cardCarriedOver" class="mt-2.5 text-xl sm:text-2xl lg:text-3xl font-bold text-emerald-400 tabular-nums tracking-tight">7,509.75 ฿</div>
+          <p class="mt-0.5 text-[11px] sm:text-xs text-slate-500 truncate">ยกมาเริ่มต้น + เบรค</p>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-b from-slate-900/95 to-slate-900/70 border border-slate-800/90 p-4 sm:p-5 shadow-lg">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-medium text-slate-400">รายรับรวม</span>
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">
+              <i class="fa-solid fa-arrow-trend-up text-xs sm:text-sm"></i>
+            </span>
+          </div>
+          <div id="cardTotalIncome" class="mt-2.5 text-xl sm:text-2xl lg:text-3xl font-bold text-sky-400 tabular-nums tracking-tight">0 ฿</div>
+          <p class="mt-0.5 text-[11px] sm:text-xs text-slate-500 truncate">รวมทุกชีตปี</p>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-b from-slate-900/95 to-slate-900/70 border border-slate-800/90 p-4 sm:p-5 shadow-lg">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-medium text-slate-400">รายจ่ายรวม</span>
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 shrink-0">
+              <i class="fa-solid fa-arrow-trend-down text-xs sm:text-sm"></i>
+            </span>
+          </div>
+          <div id="cardTotalExpense" class="mt-2.5 text-xl sm:text-2xl lg:text-3xl font-bold text-rose-400 tabular-nums tracking-tight">0 ฿</div>
+          <p class="mt-0.5 text-[11px] sm:text-xs text-slate-500 truncate">ชีต "รายจ่าย"</p>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-br from-indigo-950/70 via-slate-900/95 to-slate-900/90 border border-indigo-500/30 p-4 sm:p-5 shadow-lg">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-medium text-indigo-200">คงเหลือสุทธิ</span>
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-300 shrink-0">
+              <i class="fa-solid fa-scale-balanced text-xs sm:text-sm"></i>
+            </span>
+          </div>
+          <div id="cardNetBalance" class="mt-2.5 text-xl sm:text-2xl lg:text-3xl font-bold text-white tabular-nums tracking-tight">7,509.75 ฿</div>
+          <p class="mt-0.5 text-[11px] sm:text-xs text-indigo-300/70 truncate">ยกมา + รับ - จ่าย</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 1: Dashboard (Arrears + Yearly Table + Recent Expenses) -->
+    <section id="page-dashboard" class="rounded-2xl bg-slate-900/85 border border-slate-800/90 p-4 sm:p-6 shadow-xl space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
+            <i class="fa-solid fa-table-cells text-base sm:text-lg"></i>
+          </div>
+          <div>
+            <h2 id="dataSectionTitle" class="text-base sm:text-lg font-bold text-white">ตารางสรุปเงินกองกลางรายปี</h2>
+            <p id="tableSubtitle" class="text-xs text-slate-400">ค่าเริ่มต้นแสดงข้อมูลของปีปัจจุบัน</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+          <div class="inline-flex rounded-xl bg-slate-950 border border-slate-800 p-1">
+            <button
+              type="button"
+              id="modeIncomeBtn"
+              onclick="switchDataView('income')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer"
+            >
+              สรุปรายรับรายปี
+            </button>
+            <button
+              type="button"
+              id="modeExpensesBtn"
+              onclick="switchDataView('expenses')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+            >
+              รายการใช้จ่ายล่าสุด
+            </button>
+          </div>
+
+          <div id="mobileViewToggle" class="lg:hidden inline-flex rounded-xl bg-slate-950 border border-slate-800 p-1">
+            <button
+              type="button"
+              id="viewCardBtn"
+              onclick="setMobileTableView('cards')"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition cursor-pointer"
+            >
+              การ์ด
+            </button>
+            <button
+              type="button"
+              id="viewMatrixBtn"
+              onclick="setMobileTableView('matrix')"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+            >
+              ตารางเต็ม
+            </button>
+          </div>
+
+          <div id="yearSelectorWrap" class="flex items-center gap-2">
+            <label for="yearSelector" class="text-xs sm:text-sm font-medium text-slate-300">ปี:</label>
+            <select
+              id="yearSelector"
+              onchange="onYearChange(this.value)"
+              class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm font-semibold text-sky-300 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition cursor-pointer"
+            >
+              <option value="">โหลดปี...</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Featured Overdue / Arrears Highlights -->
+      <div id="arrearsHighlightSection" class="rounded-2xl bg-gradient-to-br from-amber-950/60 via-slate-900/95 to-slate-950 border border-amber-500/40 p-3.5 sm:p-5 shadow-lg space-y-3 sm:space-y-3.5">
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+              <i class="fa-solid fa-bell text-sm sm:text-base"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h3 class="text-sm sm:text-base font-bold text-amber-200">รายการค้างจ่าย</h3>
+                <span id="arrearsCutoffBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                  ถึง -
+                </span>
+              </div>
+              <p id="arrearsSummaryMeta" class="hidden sm:block text-xs text-slate-400 mt-0.5">
+                กำลังคำนวณยอดค้างจ่ายของสมาชิก...
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div class="text-right">
+              <span class="text-[10px] sm:text-[11px] text-amber-300/80 block">ยอดค้างรวม</span>
+              <span id="arrearsTotalHighlight" class="text-base sm:text-xl font-extrabold text-amber-300 tabular-nums">0 ฿</span>
+            </div>
+            <button
+              type="button"
+              id="toggleOnlyArrearsBtn"
+              onclick="toggleOnlyArrearsFilter()"
+              class="hidden sm:inline-flex px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 transition cursor-pointer shrink-0"
+            >
+              แสดงเฉพาะคนค้าง
+            </button>
+          </div>
+        </div>
+
+        <div id="arrearsCardsGrid" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-2.5"></div>
+      </div>
+
+      <div id="incomeViewWrapper">
+        <div id="tableLoading" class="py-10 text-center text-sm text-slate-400">
+          <i class="fa-solid fa-spinner fa-spin text-sky-400 mr-2"></i>
+          กำลังโหลดข้อมูลตาราง...
+        </div>
+
+        <div id="mobileMemberCards" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <div id="tableContainer" class="hidden overflow-x-auto rounded-xl border border-slate-800">
+          <table id="fundTable" class="min-w-full border-collapse text-xs sm:text-sm"></table>
+        </div>
+      </div>
+
+      <div id="expensesViewWrapper" class="hidden space-y-3">
+        <div id="expensesLoading" class="hidden py-10 text-center text-sm text-slate-400">
+          <i class="fa-solid fa-spinner fa-spin text-rose-400 mr-2"></i>
+          กำลังโหลดรายการใช้จ่ายล่าสุด...
+        </div>
+        <div id="expensesListContainer" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: Dedicated Income Form Page -->
+    <section id="page-income" class="hidden max-w-3xl mx-auto rounded-2xl bg-slate-900/85 border border-slate-800/90 p-4 sm:p-7 shadow-xl">
+      <div class="flex items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+            <i class="fa-solid fa-circle-plus text-lg"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-xl font-bold text-white">บันทึกรายรับกองกลาง</h2>
+            <p class="text-xs text-slate-400">ตัดยอดเดือนละ 100 บาท ต่อจากเดือนล่าสุดของสมาชิก</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="navigatePage('dashboard')"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer"
+        >
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>กลับตารางสรุป</span>
+        </button>
+      </div>
+
+      <form id="incomeForm" onsubmit="handleIncomeSubmit(event)" oninput="hideStatus('incomeStatus')" class="space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="memberName" class="text-xs sm:text-sm font-medium text-slate-300">
+              ชื่อผู้ทำรายการ
+            </label>
+            <span id="memberLastPaidBadge" class="text-[11px] font-semibold text-sky-300"></span>
+          </div>
+
+          <div id="quickNameChips" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5 mb-2"></div>
+
+          <select
+            id="memberName"
+            name="name"
+            required
+            onchange="syncQuickNameChips(); updateIncomePreview();"
+            class="w-full rounded-xl bg-slate-950 border border-slate-700/90 px-3.5 py-2.5 text-slate-100 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition"
+          >
+            <option value="">กำลังโหลดรายชื่อ...</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="entryDate" class="block text-xs sm:text-sm font-medium text-slate-300 mb-1.5">
+              วันที่ทำรายการ
+            </label>
+            <input
+              type="date"
+              id="entryDate"
+              name="entryDate"
+              required
+              onclick="safeShowPicker(this)"
+              onchange="updateDateHint('entryDate', 'entryDateHint'); updateIncomePreview();"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700/90 px-3.5 py-2.5 text-slate-100 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition cursor-pointer"
+            />
+            <p id="entryDateHint" class="mt-1 text-[11px] text-slate-400"></p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="incomeAmount" class="text-xs sm:text-sm font-medium text-slate-300">
+                จำนวนเงิน (บาท)
+              </label>
+              <span class="text-[11px] text-slate-400">พหุคูณ 100</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5 mb-2">
+              <button type="button" onclick="setQuickAmount(100)" class="py-2 rounded-xl bg-slate-800/90 hover:bg-sky-600/30 active:scale-95 border border-slate-700 hover:border-sky-500/50 text-xs font-semibold text-sky-300 transition cursor-pointer">100</button>
+              <button type="button" onclick="setQuickAmount(200)" class="py-2 rounded-xl bg-slate-800/90 hover:bg-sky-600/30 active:scale-95 border border-slate-700 hover:border-sky-500/50 text-xs font-semibold text-sky-300 transition cursor-pointer">200</button>
+              <button type="button" onclick="setQuickAmount(300)" class="py-2 rounded-xl bg-slate-800/90 hover:bg-sky-600/30 active:scale-95 border border-slate-700 hover:border-sky-500/50 text-xs font-semibold text-sky-300 transition cursor-pointer">300</button>
+              <button type="button" onclick="setQuickAmount(600)" class="py-2 rounded-xl bg-slate-800/90 hover:bg-sky-600/30 active:scale-95 border border-slate-700 hover:border-sky-500/50 text-xs font-semibold text-sky-300 transition cursor-pointer">600</button>
+              <button type="button" onclick="setQuickAmount(1200)" class="py-2 rounded-xl bg-slate-800/90 hover:bg-sky-600/30 active:scale-95 border border-slate-700 hover:border-sky-500/50 text-xs font-semibold text-sky-300 transition cursor-pointer">1,200</button>
+            </div>
+            <input
+              type="number"
+              id="incomeAmount"
+              name="amount"
+              inputmode="numeric"
+              min="100"
+              step="100"
+              placeholder="หรือกรอกจำนวนเงิน (เช่น 100, 500, 1200)"
+              required
+              oninput="updateIncomePreview()"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700/90 px-3.5 py-2.5 text-slate-100 placeholder-slate-500 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="incomeDesc" class="block text-xs sm:text-sm font-medium text-slate-300 mb-1.5">
+              รายละเอียด (ไม่บังคับ)
+            </label>
+            <input
+              type="text"
+              id="incomeDesc"
+              name="incomeDesc"
+              placeholder="เช่น โอนล่วงหน้า"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700/90 px-3.5 py-2.5 text-slate-100 placeholder-slate-500 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition"
+            />
+          </div>
+
+          <div>
+            <label for="incomeSecret" class="block text-xs sm:text-sm font-medium text-slate-300 mb-1.5">
+              รหัสบันทึก
+            </label>
+            <input
+              type="password"
+              id="incomeSecret"
+              name="secretCode"
+              inputmode="numeric"
+              placeholder="กรอกรหัสบันทึก"
+              required
+              class="w-full rounded-xl bg-slate-950 border border-slate-700/90 px-3.5 py-2.5 text-slate-100 placeholder-slate-500 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition"
+            />
+          </div>
+        </div>
+
+        <div id="incomePreview" class="rounded-xl bg-sky-950/30 border border-sky-500/20 px-4 py-3 text-xs leading-relaxed text-sky-300">
+          เลือกชื่อสมาชิกและจำนวนเงินเพื่อดูพรีวิวเดือนที่จะตัดยอด
+        </div>
+
+        <button
+          type="submit"
+          id="incomeSubmitBtn"
+          class="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-[0.99] disabled:opacity-60 px-4 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-sky-600/25 transition cursor-pointer"
+        >
+          <i class="fa-solid fa-floppy-disk"></i>
+          <span>บันทึกรายรับ</span>
+        </button>
+
+        <div id="incomeStatus" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm font-medium"></div>
+      </form>
+    </section>
+
+    <!-- PAGE 3: Dedicated Expense Form Page -->
+    <section id="page-expense" class="hidden max-w-3xl mx-auto rounded-2xl bg-slate-900/85 border border-slate-800/90 p-4 sm:p-7 shadow-xl">
+      <div class="flex items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+            <i class="fa-solid fa-circle-minus text-lg"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-xl font-bold text-white">บันทึกรายการใช้จ่าย</h2>
+            <p class="text-xs text-slate-400">บันทึกลงชีต "รายจ่าย" และอัปเดตยอดคงเหลือสุทธิ</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="navigatePage('dashboard')"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer"
+        >
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>กลับตารางสรุป</span>
+        </button>
+      </div>
+
+      <form id="expenseForm" onsubmit="handleExpenseSubmit(event)" oninput="hideStatus('expenseStatus')" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="expDate" class="block text-xs sm:text-sm font-medium text-slate-300 mb-1.5">
+              วันที่ใช้จ่าย
+            </label>
+            <input
+              type="date"
+              id="expDate"
+              name="expDate"
+              required
+              onclick="safeShowPicker(this)"
+              onchange="updateDateHint('expDate', 'expDateHint')"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700/90 px-3.5 py-2.5 text-slate-100 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 transition cursor-pointer"
+            />
+            <p id="expDateHint" class="mt-1 text-[11px] text-slate-400"></p>
+          </div>
+
+          <div>
+            <label for="expAmount" class="block text-xs sm:text-sm font-medium text-slate-300 mb-1.5">
+              ราคา (บาท)
+            </label>
+            <input
+              type="number"
+              id="expAmount"
+              name="expAmount"
+              inputmode="decimal"
+              min="0.01"
+              step="0.01"
+              placeholder="เช่น 350, 1250.50"
+              required
+              class="w-full rounded-xl bg-slate-950 border border-slate-700/90 px-3.5 py-2.5 text-slate-100 placeholder-slate-500 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 transition"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="expDesc" class="block text-xs sm:text-sm font-medium text-slate-300 mb-1.5">
+            รายการใช้จ่าย
+          </label>
+          <input
+            type="text"
+            id="expDesc"
+            name="expDesc"
+            placeholder="เช่น ค่าอาหารทีม, ค่าของเยี่ยม, ค่าอุปกรณ์"
+            required
+            class="w-full rounded-xl bg-slate-950 border border-slate-700/90 px-3.5 py-2.5 text-slate-100 placeholder-slate-500 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 transition"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="expOperator" class="block text-xs sm:text-sm font-medium text-slate-300 mb-1.5">
+              ผู้ดำเนินการ
+            </label>
+            <input
+              type="text"
+              id="expOperator"
+              name="expOperator"
+              placeholder="ระบุชื่อผู้ดำเนินการ"
+              required
+              class="w-full rounded-xl bg-slate-950 border border-slate-700/90 px-3.5 py-2.5 text-slate-100 placeholder-slate-500 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 transition"
+            />
+          </div>
+
+          <div>
+            <label for="expSecret" class="block text-xs sm:text-sm font-medium text-slate-300 mb-1.5">
+              รหัสบันทึก
+            </label>
+            <input
+              type="password"
+              id="expSecret"
+              name="secretCode"
+              inputmode="numeric"
+              placeholder="กรอกรหัสบันทึก"
+              required
+              class="w-full rounded-xl bg-slate-950 border border-slate-700/90 px-3.5 py-2.5 text-slate-100 placeholder-slate-500 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 transition"
+            />
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-rose-950/20 border border-rose-500/20 px-4 py-3 text-xs leading-relaxed text-slate-300">
+          ระบบจะอัปเดตยอดรวมรายจ่ายและชีต "summary" ให้อัตโนมัติทันทีหลังบันทึก
+        </div>
+
+        <button
+          type="submit"
+          id="expenseSubmitBtn"
+          class="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.99] disabled:opacity-60 px-4 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-rose-600/25 transition cursor-pointer"
+        >
+          <i class="fa-solid fa-receipt"></i>
+          <span>บันทึกรายจ่าย</span>
+        </button>
+
+        <div id="expenseStatus" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm font-medium"></div>
+      </form>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Navigation Bar for Mobile (< md) -->
+  <nav aria-label="เมนูหลักด้านล่าง" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#070b16]/95 backdrop-blur-xl border-t border-slate-800/90 bottom-nav-safe">
+    <div class="grid grid-cols-3 max-w-md mx-auto px-2 pt-1.5">
+      <button
+        type="button"
+        id="navBtn-dashboard"
+        onclick="navigatePage('dashboard')"
+        class="flex flex-col items-center justify-center py-1.5 text-indigo-400 transition cursor-pointer"
+      >
+        <i class="fa-solid fa-table-cells text-lg"></i>
+        <span class="text-[11px] font-semibold mt-1">ตารางสรุป</span>
+      </button>
+      <button
+        type="button"
+        id="navBtn-income"
+        onclick="navigatePage('income')"
+        class="flex flex-col items-center justify-center py-1.5 text-slate-400 hover:text-slate-200 transition cursor-pointer"
+      >
+        <i class="fa-solid fa-circle-plus text-lg"></i>
+        <span class="text-[11px] font-semibold mt-1">รายรับ</span>
+      </button>
+      <button
+        type="button"
+        id="navBtn-expense"
+        onclick="navigatePage('expense')"
+        class="flex flex-col items-center justify-center py-1.5 text-slate-400 hover:text-slate-200 transition cursor-pointer"
+      >
+        <i class="fa-solid fa-circle-minus text-lg"></i>
+        <span class="text-[11px] font-semibold mt-1">รายจ่าย</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // ====== ตั้งค่า LIFF และ URL Web App ======
+    const LIFF_ID_FUND = "2012190751-tRxUaydC"; // รหัส LIFF ของหน้าบันทึกเงินกองกลาง (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbykJ7xCXaIjjmTC_KKl1TpQ6liBdf4Qk11Xf3n4POzjogncRU0sWrFejG1VOjXBZ0On/exec"; // URL Web App ของ code.gs สำหรับโฮสต์ภายนอก (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+    // =========================================
+
+    const CURRENT_YEAR = String(new Date().getFullYear());
+    const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const STORAGE_OPERATOR_KEY = 'fund_last_operator_name';
+    const LIFF_NOTIFIED_SESSION_KEY = 'liff_notified'; // คีย์ใน sessionStorage เพื่อกันส่งข้อความซ้ำเมื่อรีเฟรช (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+    const SERVER_INITIAL_PAGE = typeof initialPage !== 'undefined' ? String(initialPage) : '';
+    const SERVER_INITIAL_VIEW = typeof initialView !== 'undefined' ? String(initialView) : '';
+
+    let activePage = 'dashboard';
+    let activeYear = CURRENT_YEAR;
+    let activeDataView = 'income';
+    let mobileTableView = 'cards';
+    let onlyArrearsMode = false;
+    let cachedTableRows = [];
+    let memberStatusMap = {};
+    let memberArrearsData = { cutoffMonthStr: '', totalArrearsAmount: 0, members: {} };
+    let liffUserProfile = null;
+    let cachedMemberNames = [
+      'พี่สอง', 'แบงค์', 'ต้าร์', 'ชาติ', 'ตั้ม', 'โจ้', 'บอล', 'ท็อป',
+      'มิ้นต์', 'เต้ย', 'โฟล์ค', 'นุ่น', 'มิว', 'บ่าว', 'หนึ่ง', 'แบม'
+    ];
+
+    function isAppsScriptEnvironment() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    function isOpenedFromLineApp() {
+      try {
+        const ua = navigator.userAgent || ''; // อ่าน User Agent ของเบราว์เซอร์ที่เปิดอยู่ (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+        return /\bLine\b/i.test(ua) || /\bLIFF\b/i.test(ua); // ทำงานเรื่อง LIFF เฉพาะเมื่อเปิดผ่านแอป LINE / LIFF (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function callGasBackend(fnName, args, onSuccess, onFailure) {
+      const safeArgs = Array.isArray(args) ? args : [];
+      const okCb = typeof onSuccess === 'function' ? onSuccess : () => {};
+      const errCb = typeof onFailure === 'function' ? onFailure : () => {};
+
+      if (isAppsScriptEnvironment() && typeof google.script.run[fnName] === 'function') {
+        google.script.run
+          .withSuccessHandler(okCb)
+          .withFailureHandler(errCb)[fnName].apply(google.script.run, safeArgs); // เรียกผ่าน google.script.run เมื่อเปิดจาก /exec (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+        return;
+      }
+
+      if (!GAS_API_URL || GAS_API_URL.startsWith('ใส่_')) {
+        errCb(new Error('ยังไม่ได้ตั้งค่า GAS_API_URL'));
+        return;
+      }
+
+      fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // ใช้ text/plain เพื่อเลี่ยง CORS preflight ของ Apps Script (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+        body: JSON.stringify({
+          action: 'rpc',
+          fn: fnName,
+          args: safeArgs
+        })
+      })
+        .then(resp => {
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          return resp.json();
+        })
+        .then(json => {
+          if (json && json.success) {
+            okCb(json.data);
+          } else {
+            errCb(new Error((json && json.message) || 'เรียกใช้งาน Server ไม่สำเร็จ'));
+          }
+        })
+        .catch(err => errCb(err));
+    }
+
+    function populateSelfMappingSelect(names) {
+      const sel = document.getElementById('selfMappingSelect');
+      if (!sel) return;
+      const list = Array.isArray(names) && names.length > 0 ? names : cachedMemberNames;
+      sel.innerHTML = '<option value="">-- เลือกชื่อของคุณ --</option>' +
+        list.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+    }
+
+    function toggleSelfMappingBanner(show, displayName) {
+      const banner = document.getElementById('liffSelfMappingBanner');
+      const desc = document.getElementById('selfMappingDesc');
+      if (!banner) return;
+      if (show && isOpenedFromLineApp()) {
+        populateSelfMappingSelect(cachedMemberNames);
+        if (desc) {
+          desc.textContent = `สวัสดีคุณ ${displayName || 'LINE User'} ยังไม่ได้ผูกบัญชี เลือกชื่อสมาชิกของคุณเพื่อบันทึกอัตโนมัติ`;
+        }
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function setSelfMappingStatus(isOk, text) {
+      const el = document.getElementById('selfMappingStatus');
+      if (!el) return;
+      el.classList.remove('hidden', 'bg-emerald-500/15', 'text-emerald-300', 'bg-rose-500/15', 'text-rose-300');
+      el.classList.add(isOk ? 'bg-emerald-500/15' : 'bg-rose-500/15', isOk ? 'text-emerald-300' : 'text-rose-300');
+      el.textContent = text;
+    }
+
+    function handleSelfMappingSave() {
+      const sel = document.getElementById('selfMappingSelect');
+      const btn = document.getElementById('selfMappingSaveBtn');
+      const chosenName = sel ? String(sel.value || '').trim() : '';
+
+      if (!liffUserProfile || !liffUserProfile.userId) {
+        setSelfMappingStatus(false, 'ไม่พบข้อมูลผู้ใช้ LINE กรุณาเปิดผ่านแอป LINE อีกครั้ง');
+        return;
+      }
+      if (!chosenName) {
+        setSelfMappingStatus(false, 'กรุณาเลือกชื่อของคุณก่อนครับ');
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      callGasBackend(
+        'saveUserMemberMapping',
+        [liffUserProfile.userId, chosenName],
+        async (res) => {
+          if (btn) btn.disabled = false;
+          if (!res || !res.success) {
+            setSelfMappingStatus(false, (res && res.message) || 'ผูกชื่อไม่สำเร็จ');
+            return;
+          }
+          setSelfMappingStatus(true, `ผูกบัญชีกับชื่อ "${chosenName}" เรียบร้อยแล้วครับ`);
+          setTimeout(() => toggleSelfMappingBanner(false), 1200);
+
+          const chatReplyText = buildArrearsReplyMessage(liffUserProfile.displayName, res.arrears);
+          await sendChatMessageFromLiff(chatReplyText); // ส่งข้อความแจ้งยอดค้างชำระเข้าห้องแชท (เคารพเงื่อนไข sessionStorage) (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+        },
+        (err) => {
+          if (btn) btn.disabled = false;
+          setSelfMappingStatus(false, 'เกิดข้อผิดพลาด: ' + (err && err.message ? err.message : err));
+        }
+      );
+    }
+
+    function buildArrearsReplyMessage(displayName, arrearsInfo) {
+      const safeName = displayName || 'ผู้ใช้งาน';
+      const divider = '━━━━━━━━━━━━━━━━━━━━';
+
+      if (!arrearsInfo || !arrearsInfo.foundMember) {
+        return [
+          'ℹ️ แจ้งสถานะบัญชีเงินกองกลาง',
+          divider,
+          `👤 ผู้ใช้งาน: ${safeName}`,
+          '🔎 สถานะ: ยังไม่ได้ผูกกับรายชื่อสมาชิก',
+          divider,
+          'สามารถเลือกชื่อเพื่อผูกบัญชีบนหน้าเว็บได้เลยครับ'
+        ].join('\n');
+      }
+
+      const amt = Number(arrearsInfo.arrearsAmount || 0);
+      const months = Number(arrearsInfo.unpaidMonths || 0);
+      const periods = Array.isArray(arrearsInfo.unpaidPeriods) ? arrearsInfo.unpaidPeriods : [];
+
+      if (amt > 0) {
+        const periodText = periods.length > 0 ? periods.join(', ') : '-';
+        return [
+          '💰 แจ้งยอดค้างชำระเงินกองกลาง',
+          divider,
+          `👤 ผู้ใช้งาน: ${safeName}`,
+          '⚠️ สถานะ: มียอดค้างชำระ',
+          `💵 ยอดค้างรวม: ${amt.toLocaleString('en-US')} บาท (ค้าง ${months} เดือน)`,
+          `📅 เดือนที่ค้าง: ${periodText}`,
+          divider,
+          'รบกวนเคลียร์ยอดตามรอบด้วยนะครับ 🙏'
+        ].join('\n');
+      }
+
+      return [
+        '✅ ตรวจสอบยอดเงินกองกลาง',
+        divider,
+        `👤 ผู้ใช้งาน: ${safeName}`,
+        '✨ สถานะ: ไม่มียอดค้างชำระ',
+        divider,
+        'ขอบคุณที่ชำระตรงเวลาครับ 👍'
+      ].join('\n');
+    }
+
+    async function sendChatMessageFromLiff(text) {
+      if (typeof liff === 'undefined' || !liff.isInClient() || !text) {
+        return; // ส่งเข้าห้องแชทได้เฉพาะเมื่อเปิดผ่านแอป LINE เท่านั้น (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+      }
+
+      try {
+        if (sessionStorage.getItem(LIFF_NOTIFIED_SESSION_KEY) === '1') {
+          return; // ข้ามการส่งซ้ำเมื่อรีเฟรชหน้าหรือเปิดซ้ำในเซสชันเดิม (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+        }
+        await liff.sendMessages([
+          {
+            type: 'text',
+            text: text
+          }
+        ]);
+        sessionStorage.setItem(LIFF_NOTIFIED_SESSION_KEY, '1'); // บันทึกว่าส่งแจ้งเตือนรอบนี้ไปแล้ว (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+      } catch (err) {
+        console.warn('liff.sendMessages failed:', err);
+      }
+    }
+
+    async function initLiffAndSaveUserId() {
+      if (typeof liff === 'undefined' || !LIFF_ID_FUND || LIFF_ID_FUND.startsWith('ใส่_')) {
+        return;
+      }
+
+      try {
+        await liff.init({ liffId: LIFF_ID_FUND });
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+
+        const profile = await liff.getProfile();
+        liffUserProfile = profile;
+
+        const payload = {
+          action: 'liff_access',
+          userId: profile.userId,
+          displayName: profile.displayName,
+          pictureUrl: profile.pictureUrl || '',
+          page: activePage
+        };
+
+        if (isAppsScriptEnvironment() && typeof google.script.run.recordLiffAccess === 'function') {
+          google.script.run
+            .withSuccessHandler(() => {
+              callGasBackend(
+                'getMemberArrearsByUserId',
+                [profile.userId],
+                async (arrearsInfo) => {
+                  const notMapped = !arrearsInfo || !arrearsInfo.foundMember;
+                  toggleSelfMappingBanner(notMapped, profile.displayName);
+                  const chatReplyText = buildArrearsReplyMessage(profile.displayName, arrearsInfo);
+                  await sendChatMessageFromLiff(chatReplyText);
+                },
+                () => {}
+              );
+            })
+            .withFailureHandler(() => {})
+            .recordLiffAccess(payload);
+        } else if (GAS_API_URL && !GAS_API_URL.startsWith('ใส่_')) {
+          const resp = await fetch(GAS_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          const result = await resp.json();
+          const arrearsInfo = result && result.arrears ? result.arrears : null;
+          const notMapped = !arrearsInfo || !arrearsInfo.foundMember;
+          toggleSelfMappingBanner(notMapped, profile.displayName);
+          const chatReplyText = buildArrearsReplyMessage(profile.displayName, arrearsInfo);
+          await sendChatMessageFromLiff(chatReplyText);
+        }
+      } catch (err) {
+        console.error('LIFF error:', err);
+      }
+    }
+
+    function getInitialPageFromUrl() {
+      if (['dashboard', 'income', 'expense'].includes(SERVER_INITIAL_PAGE)) {
+        return SERVER_INITIAL_PAGE;
+      }
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const p = (params.get('page') || params.get('tab') || '').toLowerCase().trim();
+        if (['dashboard', 'income', 'expense'].includes(p)) return p;
+        const v = (params.get('view') || '').toLowerCase().trim();
+        if (v === 'income') return 'income';
+        if (v === 'expense') return 'expense';
+      } catch (e) {}
+      return 'dashboard';
+    }
+
+    function isArrearsRequested() {
+      if (['arrears', 'overdue'].includes(SERVER_INITIAL_VIEW.toLowerCase().trim())) {
+        return true;
+      }
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const v = (params.get('view') || '').toLowerCase().trim();
+        return v === 'arrears' || v === 'overdue';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function navigatePage(pageName) {
+      const target = ['dashboard', 'income', 'expense'].includes(pageName) ? pageName : 'dashboard';
+      activePage = target;
+
+      const pages = ['dashboard', 'income', 'expense'];
+      pages.forEach(p => {
+        const sec = document.getElementById(`page-${p}`);
+        const deskBtn = document.getElementById(`deskNav-${p}`);
+        const mobBtn = document.getElementById(`navBtn-${p}`);
+
+        if (sec) sec.classList.toggle('hidden', p !== target);
+
+        if (deskBtn) {
+          deskBtn.className = p === target
+            ? `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-white ${
+                p === 'income' ? 'bg-sky-600' : (p === 'expense' ? 'bg-rose-600' : 'bg-indigo-600')
+              }`
+            : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white';
+        }
+
+        if (mobBtn) {
+          mobBtn.className = p === target
+            ? `flex flex-col items-center justify-center py-1.5 transition cursor-pointer ${
+                p === 'income' ? 'text-sky-400' : (p === 'expense' ? 'text-rose-400' : 'text-indigo-400')
+              }`
+            : 'flex flex-col items-center justify-center py-1.5 text-slate-400 hover:text-slate-200 transition cursor-pointer';
+        }
+      });
+
+      const cardsSec = document.getElementById('summaryCardsSection');
+      if (cardsSec) cardsSec.classList.toggle('hidden', target !== 'dashboard');
+
+      const subtitleEl = document.getElementById('headerSubtitle');
+      if (subtitleEl) {
+        if (target === 'income') {
+          subtitleEl.textContent = 'หน้าบันทึกรายรับกองกลาง (ตัดยอดเดือนละ 100 บาทอัตโนมัติ)';
+        } else if (target === 'expense') {
+          subtitleEl.textContent = 'หน้าบันทึกรายการใช้จ่ายกองกลาง';
+        } else {
+          subtitleEl.textContent = 'ภาพรวมยอดค้างจ่ายและตารางสรุปเงินกองกลางรายปี';
+        }
+      }
+
+      if (target === 'dashboard' && activeDataView === 'income' && cachedTableRows.length > 0) {
+        renderTableViews(cachedTableRows);
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function isMobileViewport() {
+      return window.innerWidth < 1024;
+    }
+
+    function switchDataView(viewMode) {
+      activeDataView = viewMode;
+      const modeIncomeBtn = document.getElementById('modeIncomeBtn');
+      const modeExpensesBtn = document.getElementById('modeExpensesBtn');
+      const incomeWrapper = document.getElementById('incomeViewWrapper');
+      const expensesWrapper = document.getElementById('expensesViewWrapper');
+      const yearWrap = document.getElementById('yearSelectorWrap');
+      const mobileViewToggle = document.getElementById('mobileViewToggle');
+      const titleEl = document.getElementById('dataSectionTitle');
+      const subtitleEl = document.getElementById('tableSubtitle');
+
+      if (viewMode === 'income') {
+        modeIncomeBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer';
+        modeExpensesBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+        incomeWrapper.classList.remove('hidden');
+        expensesWrapper.classList.add('hidden');
+        yearWrap.classList.remove('hidden');
+        if (mobileViewToggle) mobileViewToggle.classList.remove('hidden');
+        titleEl.textContent = 'ตารางสรุปเงินกองกลางรายปี';
+        subtitleEl.textContent = activeYear === CURRENT_YEAR
+          ? `แสดงข้อมูลปีปัจจุบัน (${activeYear})`
+          : `แสดงข้อมูลปี ${activeYear}`;
+        loadTable(activeYear);
+      } else {
+        modeExpensesBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white transition cursor-pointer';
+        modeIncomeBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+        incomeWrapper.classList.add('hidden');
+        expensesWrapper.classList.remove('hidden');
+        yearWrap.classList.add('hidden');
+        if (mobileViewToggle) mobileViewToggle.classList.add('hidden');
+        titleEl.textContent = 'รายการใช้จ่ายล่าสุด';
+        subtitleEl.textContent = 'เรียงลำดับจากรายการล่าสุด (อ้างอิงชีต "รายจ่าย")';
+        loadRecentExpensesView();
+      }
+    }
+
+    function setMobileTableView(mode) {
+      mobileTableView = mode;
+      const cardBtn = document.getElementById('viewCardBtn');
+      const matrixBtn = document.getElementById('viewMatrixBtn');
+
+      if (cardBtn && matrixBtn) {
+        cardBtn.className = mode === 'cards'
+          ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition cursor-pointer'
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+        matrixBtn.className = mode === 'matrix'
+          ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition cursor-pointer'
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+      }
+      renderTableViews(cachedTableRows);
+    }
+
+    function syncArrearsFilterButton() {
+      const btn = document.getElementById('toggleOnlyArrearsBtn');
+      if (!btn) return;
+      btn.className = onlyArrearsMode
+        ? 'hidden sm:inline-flex px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-400 text-slate-950 border border-amber-300 transition cursor-pointer shrink-0'
+        : 'hidden sm:inline-flex px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 transition cursor-pointer shrink-0';
+      btn.textContent = onlyArrearsMode ? 'กำลังกรอง: คนค้างเท่านั้น' : 'แสดงเฉพาะคนค้าง';
+    }
+
+    function toggleOnlyArrearsFilter() {
+      onlyArrearsMode = !onlyArrearsMode;
+      syncArrearsFilterButton();
+      renderArrearsHighlightSection();
+      renderTableViews(cachedTableRows);
+    }
+
+    function getTodayDateString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function updateDateHint(inputId, hintId) {
+      const inputEl = document.getElementById(inputId);
+      const hintEl = document.getElementById(hintId);
+      if (!inputEl || !hintEl || !inputEl.value) return;
+
+      const parts = inputEl.value.split('-');
+      if (parts.length === 3) {
+        const y = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10);
+        const d = parseInt(parts[2], 10);
+        const monthThai = THAI_MONTHS_SHORT[m - 1] || parts[1];
+        hintEl.textContent = `วันที่เลือก: ${d} ${monthThai} ${y} (${inputEl.value})`;
+      }
+    }
+
+    function safeShowPicker(inputEl) {
+      if (inputEl && typeof inputEl.showPicker === 'function') {
+        try {
+          inputEl.showPicker();
+        } catch (err) {}
+      }
+    }
+
+    function setDefaultDates() {
+      const today = getTodayDateString();
+      const entryDate = document.getElementById('entryDate');
+      const expDate = document.getElementById('expDate');
+      if (entryDate) entryDate.value = today;
+      if (expDate) expDate.value = today;
+      updateDateHint('entryDate', 'entryDateHint');
+      updateDateHint('expDate', 'expDateHint');
+    }
+
+    function loadSavedOperator() {
+      try {
+        const saved = localStorage.getItem(STORAGE_OPERATOR_KEY);
+        const input = document.getElementById('expOperator');
+        if (saved && input && !input.value) {
+          input.value = saved;
+        }
+      } catch (e) {}
+    }
+
+    function saveOperatorName(name) {
+      try {
+        if (name && String(name).trim()) {
+          localStorage.setItem(STORAGE_OPERATOR_KEY, String(name).trim());
+        }
+      } catch (e) {}
+    }
+
+    function setQuickAmount(val) {
+      const input = document.getElementById('incomeAmount');
+      if (!input) return;
+      input.value = val;
+      hideStatus('incomeStatus');
+      updateIncomePreview();
+    }
+
+    function formatBaht(num) {
+      const val = Number(num) || 0;
+      return val.toLocaleString('en-US', {
+        minimumFractionDigits: Number.isInteger(val) ? 0 : 2,
+        maximumFractionDigits: 2
+      }) + ' ฿';
+    }
+
+    function hideStatus(elId) {
+      const el = document.getElementById(elId);
+      if (el) el.classList.add('hidden');
+    }
+
+    function showInlineStatus(elId, isSuccess, message) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.classList.remove(
+        'hidden',
+        'bg-emerald-500/15', 'border', 'border-emerald-500/30', 'text-emerald-300',
+        'bg-rose-500/15', 'border', 'border-rose-500/30', 'text-rose-300'
+      );
+      if (isSuccess) {
+        el.classList.add('bg-emerald-500/15', 'border', 'border-emerald-500/30', 'text-emerald-300');
+      } else {
+        el.classList.add('bg-rose-500/15', 'border', 'border-rose-500/30', 'text-rose-300');
+      }
+      el.innerHTML = `<i class="fa-solid ${isSuccess ? 'fa-circle-check' : 'fa-triangle-exclamation'} mr-1.5"></i>${escapeHtml(message)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function addMonthsToYM(year, month, offsetMonths) {
+      const total = year * 12 + (month - 1) + offsetMonths;
+      return {
+        year: Math.floor(total / 12),
+        month: (total % 12) + 1
+      };
+    }
+
+    function formatYM(year, month) {
+      return `${year}/${String(month).padStart(2, '0')}`;
+    }
+
+    function updateIncomePreview() {
+      const selectedName = (document.getElementById('memberName')?.value || '').trim();
+      const amountVal = Number(document.getElementById('incomeAmount')?.value || 0);
+      const entryDateVal = (document.getElementById('entryDate')?.value || getTodayDateString());
+      const badgeEl = document.getElementById('memberLastPaidBadge');
+      const previewEl = document.getElementById('incomePreview');
+
+      if (!badgeEl || !previewEl) return;
+
+      if (!selectedName) {
+        badgeEl.textContent = '';
+      } else {
+        const st = memberStatusMap[selectedName];
+        badgeEl.textContent = st && st.lastMonthStr
+          ? `จ่ายล่าสุด: ${st.lastMonthStr}`
+          : 'ยังไม่เคยลงยอด';
+      }
+
+      if (!amountVal || amountVal <= 0 || !Number.isInteger(amountVal) || amountVal % 100 !== 0) {
+        previewEl.textContent = selectedName
+          ? `ผู้ทำรายการ: ${selectedName} • กรอกจำนวนเงินที่เป็นพหุคูณของ 100 บาท เพื่อดูเดือนที่จะตัดยอด`
+          : 'เลือกชื่อสมาชิกและจำนวนเงินเพื่อดูพรีวิวเดือนที่จะตัดยอด';
+        return;
+      }
+
+      const monthsCount = amountVal / 100;
+      let startYM;
+
+      if (selectedName && memberStatusMap[selectedName] && memberStatusMap[selectedName].year) {
+        startYM = addMonthsToYM(memberStatusMap[selectedName].year, memberStatusMap[selectedName].month, 1);
+      } else {
+        const dp = entryDateVal.split('-');
+        startYM = {
+          year: parseInt(dp[0], 10) || new Date().getFullYear(),
+          month: parseInt(dp[1], 10) || (new Date().getMonth() + 1)
+        };
+      }
+
+      const endYM = addMonthsToYM(startYM.year, startYM.month, monthsCount - 1);
+      const rangeStr = monthsCount === 1
+        ? formatYM(startYM.year, startYM.month)
+        : `${formatYM(startYM.year, startYM.month)} ถึง ${formatYM(endYM.year, endYM.month)}`;
+
+      previewEl.innerHTML = `จะตัดยอด <strong>${monthsCount} เดือน</strong> (${amountVal.toLocaleString('en-US')} บาท) ในช่วง <strong>${escapeHtml(rangeStr)}</strong>`;
+    }
+
+    function selectQuickName(name) {
+      const select = document.getElementById('memberName');
+      if (!select) return;
+      select.value = name;
+      hideStatus('incomeStatus');
+      syncQuickNameChips();
+      updateIncomePreview();
+    }
+
+    function syncQuickNameChips() {
+      const select = document.getElementById('memberName');
+      const wrap = document.getElementById('quickNameChips');
+      if (!select || !wrap) return;
+      const currentVal = select.value;
+
+      wrap.querySelectorAll('button[data-name]').forEach(btn => {
+        const isActive = btn.getAttribute('data-name') === currentVal;
+        btn.className = isActive
+          ? 'py-1.5 px-2 rounded-lg text-xs font-bold bg-sky-600 text-white border border-sky-400 transition cursor-pointer truncate'
+          : 'py-1.5 px-2 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition cursor-pointer truncate';
+      });
+    }
+
+    function renderQuickNameChips(names) {
+      const wrap = document.getElementById('quickNameChips');
+      if (!wrap) return;
+      wrap.innerHTML = names.map(n => `
+        <button
+          type="button"
+          data-name="${escapeHtml(n)}"
+          onclick="selectQuickName('${escapeHtml(n)}')"
+          class="py-1.5 px-2 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition cursor-pointer truncate"
+        >
+          ${escapeHtml(n)}
+        </button>
+      `).join('');
+      syncQuickNameChips();
+    }
+
+    function applyNamesList(list) {
+      const select = document.getElementById('memberName');
+      const names = (Array.isArray(list) && list.length > 0) ? list : cachedMemberNames;
+      cachedMemberNames = names;
+      populateSelfMappingSelect(names);
+
+      if (select) {
+        const currentSelected = select.value;
+        select.innerHTML = '<option value="">-- เลือกชื่อผู้ทำรายการ --</option>' +
+          names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+        if (currentSelected) select.value = currentSelected;
+      }
+      renderQuickNameChips(names);
+      updateIncomePreview();
+    }
+
+    function applyYearsList(yearsList, preferredYear) {
+      const selector = document.getElementById('yearSelector');
+      const years = (Array.isArray(yearsList) && yearsList.length > 0)
+        ? [...yearsList]
+        : [CURRENT_YEAR];
+
+      if (!years.includes(CURRENT_YEAR)) {
+        years.push(CURRENT_YEAR);
+      }
+      years.sort();
+
+      if (selector) {
+        selector.innerHTML = years
+          .map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`)
+          .join('');
+      }
+
+      const targetYear = preferredYear && years.includes(String(preferredYear))
+        ? String(preferredYear)
+        : (years.includes(CURRENT_YEAR) ? CURRENT_YEAR : years[years.length - 1]);
+
+      activeYear = targetYear;
+      if (selector) selector.value = targetYear;
+      return targetYear;
+    }
+
+    function applySummaryData(data) {
+      if (!data) return;
+      const carriedText = formatBaht(data.carriedOver);
+      const incomeText = formatBaht(data.totalIncome);
+      const expenseText = formatBaht(data.totalExpense);
+      const balanceText = formatBaht(data.netBalance);
+
+      document.getElementById('cardCarriedOver').textContent = carriedText;
+      document.getElementById('cardTotalIncome').textContent = incomeText;
+      document.getElementById('cardTotalExpense').textContent = expenseText;
+      document.getElementById('cardNetBalance').textContent = balanceText;
+
+      document.getElementById('mobileCarriedOver').textContent = carriedText;
+      document.getElementById('mobileTotalIncome').textContent = incomeText;
+      document.getElementById('mobileTotalExpense').textContent = expenseText;
+      document.getElementById('mobileNetBalance').textContent = balanceText;
+    }
+
+    function loadInitialDashboardBundle() {
+      const loadingEl = document.getElementById('tableLoading');
+      const mobileCardsEl = document.getElementById('mobileMemberCards');
+      const containerEl = document.getElementById('tableContainer');
+      if (loadingEl) loadingEl.classList.remove('hidden');
+      if (mobileCardsEl) mobileCardsEl.classList.add('hidden');
+      if (containerEl) containerEl.classList.add('hidden');
+
+      callGasBackend(
+        'getInitialDashboardBundle',
+        [CURRENT_YEAR],
+        bundle => {
+          if (!bundle) {
+            if (loadingEl) loadingEl.classList.add('hidden');
+            return;
+          }
+          applyNamesList(bundle.names);
+          memberStatusMap = bundle.paymentStatusMap || {};
+          updateIncomePreview();
+          applySummaryData(bundle.summary);
+
+          const chosenYear = applyYearsList(bundle.years, bundle.activeYear || CURRENT_YEAR);
+          const subtitleEl = document.getElementById('tableSubtitle');
+          if (subtitleEl && activeDataView === 'income') {
+            subtitleEl.textContent = chosenYear === CURRENT_YEAR
+              ? `แสดงข้อมูลปีปัจจุบัน (${chosenYear})`
+              : `แสดงข้อมูลปี ${chosenYear}`;
+          }
+
+          memberArrearsData = bundle.arrears || { cutoffMonthStr: '', totalArrearsAmount: 0, members: {} };
+          cachedTableRows = Array.isArray(bundle.tableRows) ? bundle.tableRows : [];
+          if (loadingEl) loadingEl.classList.add('hidden');
+          renderTableViews(cachedTableRows);
+        },
+        () => {
+          if (loadingEl) loadingEl.classList.add('hidden');
+          applyNamesList(cachedMemberNames);
+        }
+      ); // โหลดข้อมูลเริ่มต้นทั้งหมดในคำขอเดียว (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+    }
+
+    function loadMemberPaymentStatus() {
+      callGasBackend(
+        'getMemberPaymentStatusMap',
+        [],
+        map => {
+          memberStatusMap = map || {};
+          updateIncomePreview();
+        },
+        () => {}
+      );
+    }
+
+    function loadMemberArrears(yearStr, onDone) {
+      const done = typeof onDone === 'function' ? onDone : () => {};
+      callGasBackend(
+        'getMemberArrearsSummary',
+        [yearStr || activeYear || CURRENT_YEAR],
+        res => {
+          memberArrearsData = res || { cutoffMonthStr: '', totalArrearsAmount: 0, members: {} };
+          done();
+        },
+        () => {
+          memberArrearsData = { cutoffMonthStr: '', totalArrearsAmount: 0, members: {} };
+          done();
+        }
+      );
+    }
+
+    function loadYears(preferredYear) {
+      callGasBackend(
+        'getYearSheets',
+        [],
+        yearsList => {
+          const targetYear = applyYearsList(yearsList, preferredYear);
+          if (activeDataView === 'income') {
+            loadTable(targetYear);
+          }
+        },
+        () => {
+          const targetYear = applyYearsList([CURRENT_YEAR], preferredYear);
+          if (activeDataView === 'income') {
+            loadTable(targetYear);
+          }
+        }
+      );
+    }
+
+    function loadSummaryCards() {
+      callGasBackend('getSummaryDashboardData', [], applySummaryData, () => {});
+    }
+
+    function renderArrearsHighlightSection() {
+      const cutoffBadge = document.getElementById('arrearsCutoffBadge');
+      const metaEl = document.getElementById('arrearsSummaryMeta');
+      const totalEl = document.getElementById('arrearsTotalHighlight');
+      const gridEl = document.getElementById('arrearsCardsGrid');
+      if (!cutoffBadge || !metaEl || !totalEl || !gridEl) return;
+
+      const cutoffStr = memberArrearsData.cutoffMonthStr || '-';
+      const totalAmt = Number(memberArrearsData.totalArrearsAmount || 0);
+      const membersObj = memberArrearsData.members || {};
+
+      const list = Object.keys(membersObj).map(name => membersObj[name]);
+      const overdueList = list
+        .filter(m => Number(m.arrearsAmount || 0) > 0)
+        .sort((a, b) => Number(b.arrearsAmount || 0) - Number(a.arrearsAmount || 0));
+
+      const clearList = list.filter(m => Number(m.arrearsAmount || 0) <= 0);
+
+      cutoffBadge.textContent = `ถึง ${cutoffStr}`;
+      totalEl.textContent = `${totalAmt.toLocaleString('en-US')} ฿`;
+      metaEl.innerHTML = overdueList.length > 0
+        ? `ค้างชำระ <strong class="text-amber-300">${overdueList.length}</strong> รายชื่อ • ชำระครบถึงรอบตัดยอด <strong class="text-emerald-300">${clearList.length}</strong> รายชื่อ`
+        : `<span class="text-emerald-300 font-semibold">ยอดเยี่ยม! ไม่มียอดค้างจ่ายถึงรอบ ${escapeHtml(cutoffStr)}</span>`;
+
+      const itemsToShow = onlyArrearsMode ? overdueList : [...overdueList, ...clearList];
+
+      if (itemsToShow.length === 0) {
+        gridEl.innerHTML = `<div class="col-span-full rounded-xl bg-emerald-950/30 border border-emerald-500/30 p-3.5 text-xs text-emerald-300 text-center">ไม่พบรายการค้างจ่าย</div>`;
+        return;
+      }
+
+      gridEl.innerHTML = itemsToShow.map(item => {
+        const amt = Number(item.arrearsAmount || 0);
+        const months = Number(item.unpaidMonths || 0);
+        const periods = Array.isArray(item.unpaidPeriods) ? item.unpaidPeriods : [];
+
+        if (amt > 0) {
+          return `
+            <div class="rounded-xl bg-amber-950/45 border border-amber-400/40 p-2.5 sm:p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-xs sm:text-sm font-bold text-white truncate block">${escapeHtml(item.name)}</span>
+                <span class="hidden sm:block text-[11px] text-amber-200/90 leading-snug mt-0.5">
+                  ค้าง <strong>${months}</strong> เดือน: <span class="font-medium">${escapeHtml(periods.join(', '))}</span>
+                </span>
+              </div>
+              <span class="px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-extrabold bg-amber-400 text-slate-950 tabular-nums shrink-0">
+                ${amt.toLocaleString('en-US')} ฿
+              </span>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800/80 p-2.5 sm:p-3 flex items-center justify-between gap-2 opacity-80">
+            <span class="text-xs font-semibold text-slate-300 truncate">${escapeHtml(item.name)}</span>
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 shrink-0">
+              ครบแล้ว
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMobileCards(rows) {
+      const mobileCardsEl = document.getElementById('mobileMemberCards');
+      if (!mobileCardsEl) return;
+
+      if (!Array.isArray(rows) || rows.length < 2) {
+        mobileCardsEl.innerHTML = `<div class="col-span-full p-6 text-center text-sm text-slate-400 rounded-xl border border-slate-800">ไม่พบข้อมูลตารางสำหรับปี ${escapeHtml(activeYear)}</div>`;
+        return;
+      }
+
+      const headers = rows[0] || [];
+      const dataRows = rows.slice(1).filter(r => String(r[0] || '').trim() !== 'ยอดรวมทั้งหมด');
+      const totalRow = rows.slice(1).find(r => String(r[0] || '').trim() === 'ยอดรวมทั้งหมด');
+      const endMemberIdx = headers.indexOf('รวมทั้งหมด') !== -1 ? headers.indexOf('รวมทั้งหมด') : headers.length;
+      const cutoffLabel = memberArrearsData.cutoffMonthStr ? ` (ถึง ${memberArrearsData.cutoffMonthStr})` : '';
+
+      const paidMapByMonth = {};
+      for (let m = 1; m <= 12; m++) {
+        paidMapByMonth[String(m).padStart(2, '0')] = {};
+      }
+
+      dataRows.forEach(r => {
+        const monthLabel = String(r[0] || '').trim();
+        const mm = (monthLabel.split('/')[1] || '').padStart(2, '0');
+        if (!paidMapByMonth[mm]) return;
+
+        for (let c = 1; c < endMemberIdx; c++) {
+          const memberName = String(headers[c] || '').trim();
+          const valNum = parseFloat(String(r[c] || '').replace(/,/g, '').trim());
+          if (memberName && !isNaN(valNum) && valNum > 0) {
+            paidMapByMonth[mm][memberName] = valNum;
+          }
+        }
+      });
+
+      let cardsHtml = '';
+
+      if (totalRow && endMemberIdx < totalRow.length) {
+        cardsHtml += `
+          <div class="col-span-full rounded-xl bg-emerald-950/50 border border-emerald-500/30 p-3.5 flex items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold text-emerald-200 block">ยอดรวมรายรับปี ${escapeHtml(activeYear)}</span>
+              <span class="text-[11px] text-amber-300/90">ค้างจ่ายรวม${escapeHtml(cutoffLabel)}: <strong>${Number(memberArrearsData.totalArrearsAmount || 0).toLocaleString('en-US')} ฿</strong></span>
+            </div>
+            <span class="text-base font-bold text-emerald-300 tabular-nums">${escapeHtml(totalRow[endMemberIdx])} ฿</span>
+          </div>
+        `;
+      }
+
+      for (let c = 1; c < endMemberIdx; c++) {
+        const memberName = String(headers[c] || '').trim();
+        if (!memberName) continue;
+
+        const arrearsInfo = (memberArrearsData.members && memberArrearsData.members[memberName]) || {
+          unpaidMonths: 0,
+          arrearsAmount: 0,
+          unpaidPeriods: []
+        };
+
+        let memberTotal = 0;
+        dataRows.forEach(r => {
+          const valNum = parseFloat(String(r[c] || '').replace(/,/g, '').trim());
+          if (!isNaN(valNum) && valNum > 0) memberTotal += valNum;
+        });
+
+        const totalDisplay = totalRow && totalRow[c] !== undefined && totalRow[c] !== ''
+          ? totalRow[c]
+          : memberTotal.toLocaleString('en-US');
+
+        const arrearsBadge = arrearsInfo.arrearsAmount > 0
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 tabular-nums">ค้าง ${Number(arrearsInfo.arrearsAmount).toLocaleString('en-US')} ฿</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-400">ครบแล้ว</span>`;
+
+        const monthStripHtml = Array.from({ length: 12 }, (_, idx) => {
+          const mm = String(idx + 1).padStart(2, '0');
+          const paid = Boolean(paidMapByMonth[mm] && paidMapByMonth[mm][memberName]);
+          return `
+            <span
+              class="flex-1 py-1 rounded text-center text-[10px] font-semibold tabular-nums ${
+                paid
+                  ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
+                  : 'bg-slate-900 text-slate-500 border border-slate-800'
+              }"
+            >${mm}</span>
+          `;
+        }).join('');
+
+        cardsHtml += `
+          <div class="rounded-xl bg-slate-950/85 border border-slate-800/90 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-300 text-xs font-bold flex items-center justify-center shrink-0">
+                  ${escapeHtml(memberName.charAt(0))}
+                </span>
+                <span class="text-sm font-bold text-white truncate">${escapeHtml(memberName)}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${arrearsBadge}
+                <span class="text-sm font-bold text-emerald-400 tabular-nums">${escapeHtml(totalDisplay)} ฿</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-12 gap-1 pt-0.5">
+              ${monthStripHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      mobileCardsEl.innerHTML = cardsHtml;
+    }
+
+    function renderMatrixTable(rows) {
+      const tableEl = document.getElementById('fundTable');
+      if (!tableEl) return;
+
+      if (!Array.isArray(rows) || rows.length === 0) {
+        tableEl.innerHTML = `
+          <tbody>
+            <tr>
+              <td class="p-6 text-center text-slate-400">
+                ไม่พบข้อมูลตารางสำหรับปี ${escapeHtml(activeYear)}
+              </td>
+            </tr>
+          </tbody>
+        `;
+        return;
+      }
+
+      const headerRow = rows[0] || [];
+      const bodyRows = rows.slice(1);
+      const lastColIdx = headerRow.length - 1;
+      const cutoffLabel = memberArrearsData.cutoffMonthStr ? ` (ถึง ${memberArrearsData.cutoffMonthStr})` : '';
+
+      const visibleCols = headerRow
+        .map((col, idx) => ({ name: String(col || '').trim(), idx }))
+        .filter(item => {
+          if (item.idx === 0 || item.idx === lastColIdx) return true;
+          if (!onlyArrearsMode) return true;
+          const info = memberArrearsData.members && memberArrearsData.members[item.name];
+          return info && Number(info.arrearsAmount || 0) > 0;
+        });
+
+      let html = '<thead><tr class="bg-slate-800/95 text-sky-300 border-b border-slate-700 text-[11px] xl:text-xs">';
+      visibleCols.forEach(item => {
+        const cIdx = item.idx;
+        let alignClass = 'text-center px-2 py-2.5';
+        if (cIdx === 0) {
+          alignClass = 'text-center px-2.5 py-2.5 sticky left-0 bg-slate-800 z-20 shadow-[2px_0_8px_rgba(0,0,0,0.45)]';
+        } else if (cIdx === lastColIdx) {
+          alignClass = 'text-right px-2.5 py-2.5 sticky right-0 bg-slate-800 text-emerald-300 z-20 shadow-[-2px_0_8px_rgba(0,0,0,0.45)]';
+        }
+        html += `<th class="font-semibold whitespace-nowrap ${alignClass}">${escapeHtml(item.name)}</th>`;
+      });
+      html += '</tr></thead><tbody>';
+
+      bodyRows.forEach((row, rIdx) => {
+        const firstCell = String(row[0] || '').trim();
+        const isTotalRow = firstCell === 'ยอดรวมทั้งหมด';
+        const rowClass = isTotalRow
+          ? 'bg-emerald-950/75 text-emerald-300 font-bold border-t-2 border-emerald-500/40'
+          : (rIdx % 2 === 0 ? 'bg-slate-900/60 text-slate-200 border-b border-slate-800/80' : 'bg-slate-950/40 text-slate-200 border-b border-slate-800/80');
+
+        html += `<tr class="${rowClass}">`;
+        visibleCols.forEach(item => {
+          const cIdx = item.idx;
+          const cellVal = row[cIdx] !== undefined ? String(row[cIdx]) : '';
+          const numericVal = parseFloat(cellVal.replace(/,/g, ''));
+          const hasPaid = !isTotalRow && cIdx > 0 && cIdx < lastColIdx && !isNaN(numericVal) && numericVal > 0;
+
+          let cellClasses = 'px-2 py-2 whitespace-nowrap text-xs ';
+          if (cIdx === 0) {
+            cellClasses += isTotalRow
+              ? 'text-center px-2.5 sticky left-0 bg-emerald-950 z-20 shadow-[2px_0_8px_rgba(0,0,0,0.45)]'
+              : 'text-center px-2.5 font-semibold text-emerald-300 sticky left-0 bg-slate-900 z-20 shadow-[2px_0_8px_rgba(0,0,0,0.45)]';
+          } else if (cIdx === lastColIdx) {
+            cellClasses += isTotalRow
+              ? 'text-right px-2.5 font-bold text-emerald-300 sticky right-0 bg-emerald-950 z-20 shadow-[-2px_0_8px_rgba(0,0,0,0.45)]'
+              : 'text-right px-2.5 font-semibold text-sky-300 sticky right-0 bg-slate-900 z-20 shadow-[-2px_0_8px_rgba(0,0,0,0.45)]';
+          } else {
+            cellClasses += 'text-center';
+          }
+
+          if (hasPaid) {
+            cellClasses += ' bg-emerald-500/15 text-emerald-300 font-semibold';
+          }
+
+          html += `<td class="${cellClasses}">${escapeHtml(cellVal)}</td>`;
+        });
+        html += '</tr>';
+      });
+
+      html += `<tr class="bg-amber-950/60 text-amber-200 font-bold border-t-2 border-amber-500/40">`;
+      visibleCols.forEach(item => {
+        const cIdx = item.idx;
+        const colName = item.name;
+        if (cIdx === 0) {
+          html += `<td class="px-2.5 py-2 whitespace-nowrap text-xs text-center sticky left-0 bg-amber-950 z-20 text-amber-300 shadow-[2px_0_8px_rgba(0,0,0,0.45)]">ยอดค้างจ่าย${escapeHtml(cutoffLabel)}</td>`;
+        } else if (cIdx === lastColIdx) {
+          const sumArrears = Number(memberArrearsData.totalArrearsAmount || 0).toLocaleString('en-US');
+          html += `<td class="px-2.5 py-2 whitespace-nowrap text-xs text-right sticky right-0 bg-amber-950 z-20 text-amber-300 tabular-nums shadow-[-2px_0_8px_rgba(0,0,0,0.45)]">${escapeHtml(sumArrears)}</td>`;
+        } else {
+          const info = memberArrearsData.members && memberArrearsData.members[colName];
+          const amt = info ? Number(info.arrearsAmount || 0) : 0;
+          const titleText = info && info.unpaidPeriods && info.unpaidPeriods.length > 0
+            ? `ค้างเดือน: ${info.unpaidPeriods.join(', ')}`
+            : 'ไม่มียอดค้างจ่าย';
+          const amtClass = amt > 0 ? 'text-amber-300 bg-amber-500/15' : 'text-slate-400';
+          html += `<td title="${escapeHtml(titleText)}" class="px-2 py-2 whitespace-nowrap text-xs text-center tabular-nums ${amtClass}">${amt.toLocaleString('en-US')}</td>`;
+        }
+      });
+      html += '</tr>';
+
+      html += '</tbody>';
+      tableEl.innerHTML = html;
+    }
+
+    function renderTableViews(rows) {
+      cachedTableRows = Array.isArray(rows) ? rows : [];
+      const mobileCardsEl = document.getElementById('mobileMemberCards');
+      const containerEl = document.getElementById('tableContainer');
+
+      renderArrearsHighlightSection();
+      renderMobileCards(cachedTableRows);
+      renderMatrixTable(cachedTableRows);
+
+      if (isMobileViewport()) {
+        if (mobileTableView === 'cards') {
+          mobileCardsEl.classList.remove('hidden');
+          containerEl.classList.add('hidden');
+        } else {
+          mobileCardsEl.classList.add('hidden');
+          containerEl.classList.remove('hidden');
+        }
+      } else {
+        mobileCardsEl.classList.add('hidden');
+        containerEl.classList.remove('hidden');
+      }
+    }
+
+    function loadTable(yearStr) {
+      const targetYear = yearStr || CURRENT_YEAR;
+      activeYear = targetYear;
+
+      const loadingEl = document.getElementById('tableLoading');
+      const mobileCardsEl = document.getElementById('mobileMemberCards');
+      const containerEl = document.getElementById('tableContainer');
+      const subtitleEl = document.getElementById('tableSubtitle');
+
+      if (activeDataView === 'income') {
+        subtitleEl.textContent = targetYear === CURRENT_YEAR
+          ? `แสดงข้อมูลปีปัจจุบัน (${targetYear})`
+          : `แสดงข้อมูลปี ${targetYear}`;
+      }
+
+      loadingEl.classList.remove('hidden');
+      mobileCardsEl.classList.add('hidden');
+      containerEl.classList.add('hidden');
+
+      function handleLoaded(rows) {
+        cachedTableRows = Array.isArray(rows) ? rows : [];
+        loadMemberArrears(targetYear, () => {
+          loadingEl.classList.add('hidden');
+          renderTableViews(cachedTableRows);
+        });
+      }
+
+      callGasBackend('getTableData', [targetYear], handleLoaded, () => handleLoaded([]));
+    }
+
+    function loadRecentExpensesView() {
+      const loadingEl = document.getElementById('expensesLoading');
+      const listEl = document.getElementById('expensesListContainer');
+      if (!loadingEl || !listEl) return;
+
+      loadingEl.classList.remove('hidden');
+      listEl.innerHTML = '';
+
+      function renderExpenses(items) {
+        loadingEl.classList.add('hidden');
+        if (!Array.isArray(items) || items.length === 0) {
+          listEl.innerHTML = '<div class="p-6 text-center text-sm text-slate-400 rounded-xl border border-slate-800">ยังไม่มีรายการใช้จ่าย</div>';
+          return;
+        }
+
+        listEl.innerHTML = items.map(item => `
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-white truncate">${escapeHtml(item.description)}</p>
+              <p class="text-xs text-slate-400 mt-0.5">
+                <i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(item.date)} • โดย ${escapeHtml(item.operator)}
+              </p>
+            </div>
+            <span class="text-sm sm:text-base font-bold text-rose-400 tabular-nums shrink-0">-${escapeHtml(item.amount)} ฿</span>
+          </div>
+        `).join('');
+      }
+
+      callGasBackend('getRecentExpenses', [15], renderExpenses, () => renderExpenses([]));
+    }
+
+    function onYearChange(selectedYear) {
+      if (!selectedYear) return;
+      loadTable(selectedYear);
+    }
+
+    function refreshAllData() {
+      const icon = document.getElementById('refreshIcon');
+      if (icon) icon.classList.add('fa-spin');
+
+      loadSummaryCards();
+      loadMemberPaymentStatus();
+      if (activeDataView === 'expenses') {
+        loadRecentExpensesView();
+      } else {
+        loadTable(activeYear || CURRENT_YEAR);
+      }
+
+      setTimeout(() => {
+        if (icon) icon.classList.remove('fa-spin');
+      }, 600);
+    }
+
+    function handleIncomeSubmit(event) {
+      event.preventDefault();
+      const form = event.target;
+      const btn = document.getElementById('incomeSubmitBtn');
+
+      const formData = {
+        name: form.name.value,
+        entryDate: form.entryDate.value,
+        amount: form.amount.value,
+        secretCode: form.secretCode.value,
+        incomeDesc: form.incomeDesc.value
+      };
+
+      btn.disabled = true;
+      callGasBackend(
+        'saveData',
+        [formData],
+        res => {
+          btn.disabled = false;
+          showInlineStatus('incomeStatus', Boolean(res && res.success), (res && res.message) || 'เกิดข้อผิดพลาด');
+          if (res && res.success) {
+            form.amount.value = '';
+            form.incomeDesc.value = '';
+            form.secretCode.value = '';
+            setDefaultDates();
+            syncQuickNameChips();
+            updateIncomePreview();
+            loadSummaryCards();
+            loadMemberPaymentStatus();
+            loadYears(res.savedYear || CURRENT_YEAR);
+          }
+        },
+        err => {
+          btn.disabled = false;
+          showInlineStatus('incomeStatus', false, 'เกิดข้อผิดพลาด: ' + (err && err.message ? err.message : err));
+        }
+      );
+    }
+
+    function handleExpenseSubmit(event) {
+      event.preventDefault();
+      const form = event.target;
+      const btn = document.getElementById('expenseSubmitBtn');
+
+      const formData = {
+        expDate: form.expDate.value,
+        expAmount: form.expAmount.value,
+        expDesc: form.expDesc.value,
+        expOperator: form.expOperator.value,
+        secretCode: form.secretCode.value
+      };
+
+      btn.disabled = true;
+      callGasBackend(
+        'saveExpense',
+        [formData],
+        res => {
+          btn.disabled = false;
+          showInlineStatus('expenseStatus', Boolean(res && res.success), (res && res.message) || 'เกิดข้อผิดพลาด');
+          if (res && res.success) {
+            saveOperatorName(form.expOperator.value);
+            form.expAmount.value = '';
+            form.expDesc.value = '';
+            form.secretCode.value = '';
+            setDefaultDates();
+            loadSavedOperator();
+            loadSummaryCards();
+            if (activeDataView === 'expenses') {
+              loadRecentExpensesView();
+            } else {
+              loadTable(activeYear || CURRENT_YEAR);
+            }
+          }
+        },
+        err => {
+          btn.disabled = false;
+          showInlineStatus('expenseStatus', false, 'เกิดข้อผิดพลาด: ' + (err && err.message ? err.message : err));
+        }
+      );
+    }
+
+    window.addEventListener('resize', () => {
+      if (activePage === 'dashboard' && activeDataView === 'income' && cachedTableRows.length > 0) {
+        renderTableViews(cachedTableRows);
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const startPage = getInitialPageFromUrl();
+      if (isArrearsRequested()) {
+        onlyArrearsMode = true;
+        syncArrearsFilterButton();
+      }
+
+      setDefaultDates();
+      loadSavedOperator();
+      updateIncomePreview();
+      navigatePage(startPage);
+      if (isOpenedFromLineApp()) {
+        initLiffAndSaveUserId();
+      }
+      loadInitialDashboardBundle();
+    });
+  </script>
+</body>
+</html>
