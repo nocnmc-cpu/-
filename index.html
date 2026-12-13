@@ -124,7 +124,7 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-6">
 
-    <!-- Self-Mapping Banner (แสดงเฉพาะเมื่อเปิดผ่านแอป LINE และ userId ยังไม่ถูกผูกกับชื่อสมาชิก) -->
+    <!-- Self-Mapping Banner -->
     <section id="liffSelfMappingBanner" class="hidden rounded-2xl bg-gradient-to-r from-sky-950/90 via-indigo-950/80 to-slate-900 border border-sky-400/40 p-4 shadow-lg space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex items-start sm:items-center gap-3">
@@ -134,7 +134,7 @@
           <div>
             <h2 class="text-sm sm:text-base font-bold text-white">ผูกบัญชี LINE กับรายชื่อสมาชิก</h2>
             <p id="selfMappingDesc" class="text-xs text-sky-200/85 mt-0.5">
-              เลือกชื่อของคุณเพื่อตรวจสอบยอดค้างชำระและใช้งานได้ทันที
+              เลือกชื่อของคุณเพื่อตรวจสอบยอดค้างชำระ หากไม่มีชื่อหรือเปลี่ยนบัญชี LINE กรุณาแจ้งผู้ดูแลระบบ
             </p>
           </div>
         </div>
@@ -155,14 +155,20 @@
             <i class="fa-solid fa-link"></i>
             <span>ยืนยันผูกชื่อ</span>
           </button>
+          <button
+            type="button"
+            onclick="toggleSelfMappingBanner(false)"
+            class="inline-flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 px-3 py-2.5 text-xs font-semibold text-slate-300 transition cursor-pointer shrink-0"
+          >
+            ซ่อน
+          </button>
         </div>
       </div>
       <div id="selfMappingStatus" class="hidden text-xs font-medium rounded-xl px-3 py-2"></div>
     </section>
 
-    <!-- Summary Cards (Mobile Compact Hero + Desktop 4-Card Grid) -->
+    <!-- Summary Cards -->
     <section id="summaryCardsSection" aria-label="สรุปยอดเงินกองกลาง">
-      <!-- Mobile Compact View -->
       <div class="sm:hidden rounded-2xl bg-gradient-to-br from-indigo-950/80 via-slate-900 to-slate-950 border border-indigo-500/30 p-4 shadow-lg space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -190,7 +196,6 @@
         </div>
       </div>
 
-      <!-- Desktop / Tablet 4-Card Grid -->
       <div class="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="rounded-2xl bg-gradient-to-b from-slate-900/95 to-slate-900/70 border border-slate-800/90 p-4 sm:p-5 shadow-lg">
           <div class="flex items-center justify-between gap-2">
@@ -238,7 +243,7 @@
       </div>
     </section>
 
-    <!-- PAGE 1: Dashboard (Arrears + Yearly Table + Recent Expenses) -->
+    <!-- PAGE 1: Dashboard -->
     <section id="page-dashboard" class="rounded-2xl bg-slate-900/85 border border-slate-800/90 p-4 sm:p-6 shadow-xl space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -303,7 +308,7 @@
         </div>
       </div>
 
-      <!-- Featured Overdue / Arrears Highlights -->
+      <!-- Arrears Highlights -->
       <div id="arrearsHighlightSection" class="rounded-2xl bg-gradient-to-br from-amber-950/60 via-slate-900/95 to-slate-950 border border-amber-500/40 p-3.5 sm:p-5 shadow-lg space-y-3 sm:space-y-3.5">
         <div class="flex items-center justify-between gap-2.5">
           <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -364,7 +369,7 @@
       </div>
     </section>
 
-    <!-- PAGE 2: Dedicated Income Form Page -->
+    <!-- PAGE 2: Income Form -->
     <section id="page-income" class="hidden max-w-3xl mx-auto rounded-2xl bg-slate-900/85 border border-slate-800/90 p-4 sm:p-7 shadow-xl">
       <div class="flex items-center justify-between gap-3 mb-5">
         <div class="flex items-center gap-3">
@@ -501,7 +506,7 @@
       </form>
     </section>
 
-    <!-- PAGE 3: Dedicated Expense Form Page -->
+    <!-- PAGE 3: Expense Form -->
     <section id="page-expense" class="hidden max-w-3xl mx-auto rounded-2xl bg-slate-900/85 border border-slate-800/90 p-4 sm:p-7 shadow-xl">
       <div class="flex items-center justify-between gap-3 mb-5">
         <div class="flex items-center gap-3">
@@ -658,14 +663,14 @@
 
   <script>
     // ====== ตั้งค่า LIFF และ URL Web App ======
-    const LIFF_ID_FUND = "2012190751-tRxUaydC"; // รหัส LIFF ของหน้าบันทึกเงินกองกลาง (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbykJ7xCXaIjjmTC_KKl1TpQ6liBdf4Qk11Xf3n4POzjogncRU0sWrFejG1VOjXBZ0On/exec"; // URL Web App ของ code.gs สำหรับโฮสต์ภายนอก (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+    const LIFF_ID_FUND = "2012190751-tRxUaydC";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbykJ7xCXaIjjmTC_KKl1TpQ6liBdf4Qk11Xf3n4POzjogncRU0sWrFejG1VOjXBZ0On/exec";
     // =========================================
 
     const CURRENT_YEAR = String(new Date().getFullYear());
     const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
     const STORAGE_OPERATOR_KEY = 'fund_last_operator_name';
-    const LIFF_NOTIFIED_SESSION_KEY = 'liff_notified'; // คีย์ใน sessionStorage เพื่อกันส่งข้อความซ้ำเมื่อรีเฟรช (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+    const LIFF_NOTIFIED_SESSION_KEY = 'liff_notified';
     const SERVER_INITIAL_PAGE = typeof initialPage !== 'undefined' ? String(initialPage) : '';
     const SERVER_INITIAL_VIEW = typeof initialView !== 'undefined' ? String(initialView) : '';
 
@@ -689,8 +694,8 @@
 
     function isOpenedFromLineApp() {
       try {
-        const ua = navigator.userAgent || ''; // อ่าน User Agent ของเบราว์เซอร์ที่เปิดอยู่ (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
-        return /\bLine\b/i.test(ua) || /\bLIFF\b/i.test(ua); // ทำงานเรื่อง LIFF เฉพาะเมื่อเปิดผ่านแอป LINE / LIFF (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+        const ua = navigator.userAgent || '';
+        return /\bLine\b/i.test(ua) || /\bLIFF\b/i.test(ua);
       } catch (e) {
         return false;
       }
@@ -704,7 +709,7 @@
       if (isAppsScriptEnvironment() && typeof google.script.run[fnName] === 'function') {
         google.script.run
           .withSuccessHandler(okCb)
-          .withFailureHandler(errCb)[fnName].apply(google.script.run, safeArgs); // เรียกผ่าน google.script.run เมื่อเปิดจาก /exec (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+          .withFailureHandler(errCb)[fnName].apply(google.script.run, safeArgs);
         return;
       }
 
@@ -715,7 +720,7 @@
 
       fetch(GAS_API_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // ใช้ text/plain เพื่อเลี่ยง CORS preflight ของ Apps Script (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'rpc',
           fn: fnName,
@@ -751,7 +756,7 @@
       if (show && isOpenedFromLineApp()) {
         populateSelfMappingSelect(cachedMemberNames);
         if (desc) {
-          desc.textContent = `สวัสดีคุณ ${displayName || 'LINE User'} ยังไม่ได้ผูกบัญชี เลือกชื่อสมาชิกของคุณเพื่อบันทึกอัตโนมัติ`;
+          desc.textContent = `สวัสดีคุณ ${displayName || 'LINE User'} ยังไม่ได้ผูกบัญชี เลือกชื่อสมาชิกของคุณ หากไม่มีชื่อหรือเปลี่ยนบัญชี LINE กรุณาแจ้งผู้ดูแลระบบ`;
         }
         banner.classList.remove('hidden');
       } else {
@@ -777,7 +782,7 @@
         return;
       }
       if (!chosenName) {
-        setSelfMappingStatus(false, 'กรุณาเลือกชื่อของคุณก่อนครับ');
+        setSelfMappingStatus(false, 'หากไม่มีชื่อของคุณในรายการ กรุณาแจ้งผู้ดูแลระบบครับ');
         return;
       }
 
@@ -788,14 +793,18 @@
         async (res) => {
           if (btn) btn.disabled = false;
           if (!res || !res.success) {
-            setSelfMappingStatus(false, (res && res.message) || 'ผูกชื่อไม่สำเร็จ');
+            setSelfMappingStatus(false, (res && res.message) || 'ผูกชื่อไม่สำเร็จ กรุณาแจ้งผู้ดูแลระบบ');
             return;
           }
           setSelfMappingStatus(true, `ผูกบัญชีกับชื่อ "${chosenName}" เรียบร้อยแล้วครับ`);
           setTimeout(() => toggleSelfMappingBanner(false), 1200);
 
+          try {
+            sessionStorage.removeItem(LIFF_NOTIFIED_SESSION_KEY);
+          } catch (e) {}
+
           const chatReplyText = buildArrearsReplyMessage(liffUserProfile.displayName, res.arrears);
-          await sendChatMessageFromLiff(chatReplyText); // ส่งข้อความแจ้งยอดค้างชำระเข้าห้องแชท (เคารพเงื่อนไข sessionStorage) (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+          await sendChatMessageFromLiff(chatReplyText);
         },
         (err) => {
           if (btn) btn.disabled = false;
@@ -815,7 +824,7 @@
           `👤 ผู้ใช้งาน: ${safeName}`,
           '🔎 สถานะ: ยังไม่ได้ผูกกับรายชื่อสมาชิก',
           divider,
-          'สามารถเลือกชื่อเพื่อผูกบัญชีบนหน้าเว็บได้เลยครับ'
+          'หากไม่มีชื่อหรือเปลี่ยนบัญชี LINE กรุณาแจ้งผู้ดูแลระบบครับ'
         ].join('\n');
       }
 
@@ -849,12 +858,12 @@
 
     async function sendChatMessageFromLiff(text) {
       if (typeof liff === 'undefined' || !liff.isInClient() || !text) {
-        return; // ส่งเข้าห้องแชทได้เฉพาะเมื่อเปิดผ่านแอป LINE เท่านั้น (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+        return;
       }
 
       try {
         if (sessionStorage.getItem(LIFF_NOTIFIED_SESSION_KEY) === '1') {
-          return; // ข้ามการส่งซ้ำเมื่อรีเฟรชหน้าหรือเปิดซ้ำในเซสชันเดิม (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+          return;
         }
         await liff.sendMessages([
           {
@@ -862,7 +871,7 @@
             text: text
           }
         ]);
-        sessionStorage.setItem(LIFF_NOTIFIED_SESSION_KEY, '1'); // บันทึกว่าส่งแจ้งเตือนรอบนี้ไปแล้ว (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+        sessionStorage.setItem(LIFF_NOTIFIED_SESSION_KEY, '1');
       } catch (err) {
         console.warn('liff.sendMessages failed:', err);
       }
@@ -1376,7 +1385,7 @@
           if (loadingEl) loadingEl.classList.add('hidden');
           applyNamesList(cachedMemberNames);
         }
-      ); // โหลดข้อมูลเริ่มต้นทั้งหมดในคำขอเดียว (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+      );
     }
 
     function loadMemberPaymentStatus() {
