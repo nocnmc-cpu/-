@@ -745,19 +745,8 @@
       const sel = document.getElementById('selfMappingSelect');
       if (!sel) return;
       const list = Array.isArray(names) && names.length > 0 ? names : cachedMemberNames;
-
-      sel.innerHTML = '';
-      const defaultOpt = document.createElement('option');
-      defaultOpt.value = '';
-      defaultOpt.textContent = '-- เลือกชื่อของคุณ --';
-      sel.appendChild(defaultOpt);
-
-      list.forEach(n => {
-        const opt = document.createElement('option');
-        opt.value = n;
-        opt.textContent = n;
-        sel.appendChild(opt);
-      });
+      sel.innerHTML = '<option value="">-- เลือกชื่อของคุณ --</option>' +
+        list.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
     }
 
     function toggleSelfMappingBanner(show, displayName) {
@@ -1274,44 +1263,28 @@
       if (!select || !wrap) return;
       const currentVal = select.value;
 
-      wrap.querySelectorAll('button.quick-name-chip').forEach(btn => {
-        const isActive = btn.dataset.memberName === currentVal;
+      wrap.querySelectorAll('button[data-name]').forEach(btn => {
+        const isActive = btn.getAttribute('data-name') === currentVal;
         btn.className = isActive
-          ? 'quick-name-chip py-1.5 px-2 rounded-lg text-xs font-bold bg-sky-600 text-white border border-sky-400 transition cursor-pointer truncate'
-          : 'quick-name-chip py-1.5 px-2 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition cursor-pointer truncate';
+          ? 'py-1.5 px-2 rounded-lg text-xs font-bold bg-sky-600 text-white border border-sky-400 transition cursor-pointer truncate'
+          : 'py-1.5 px-2 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition cursor-pointer truncate';
       });
     }
 
     function renderQuickNameChips(names) {
       const wrap = document.getElementById('quickNameChips');
       if (!wrap) return;
-
-      wrap.innerHTML = '';
-      names.forEach(n => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'quick-name-chip py-1.5 px-2 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition cursor-pointer truncate';
-        btn.dataset.memberName = n;
-        btn.textContent = n;
-        wrap.appendChild(btn);
-      });
-
+      wrap.innerHTML = names.map(n => `
+        <button
+          type="button"
+          data-name="${escapeHtml(n)}"
+          onclick="selectQuickName('${escapeHtml(n)}')"
+          class="py-1.5 px-2 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition cursor-pointer truncate"
+        >
+          ${escapeHtml(n)}
+        </button>
+      `).join('');
       syncQuickNameChips();
-    }
-
-    function bindQuickNameChipsDelegation() {
-      const wrap = document.getElementById('quickNameChips');
-      if (!wrap || wrap.dataset.bound === '1') return;
-      wrap.dataset.bound = '1';
-
-      wrap.addEventListener('click', event => {
-        const chip = event.target.closest('button.quick-name-chip');
-        if (!chip || !wrap.contains(chip)) return;
-        const memberName = chip.dataset.memberName || '';
-        if (memberName) {
-          selectQuickName(memberName);
-        }
-      });
     }
 
     function applyNamesList(list) {
@@ -1322,19 +1295,8 @@
 
       if (select) {
         const currentSelected = select.value;
-        select.innerHTML = '';
-        const defaultOpt = document.createElement('option');
-        defaultOpt.value = '';
-        defaultOpt.textContent = '-- เลือกชื่อผู้ทำรายการ --';
-        select.appendChild(defaultOpt);
-
-        names.forEach(n => {
-          const opt = document.createElement('option');
-          opt.value = n;
-          opt.textContent = n;
-          select.appendChild(opt);
-        });
-
+        select.innerHTML = '<option value="">-- เลือกชื่อผู้ทำรายการ --</option>' +
+          names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
         if (currentSelected) select.value = currentSelected;
       }
       renderQuickNameChips(names);
@@ -1955,7 +1917,6 @@
         syncArrearsFilterButton();
       }
 
-      bindQuickNameChipsDelegation();
       setDefaultDates();
       loadSavedOperator();
       updateIncomePreview();
