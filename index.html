@@ -795,9 +795,13 @@
           if (!res || !res.success) {
             setSelfMappingStatus(false, (res && res.message) || 'ผูกชื่อไม่สำเร็จ กรุณาแจ้งผู้ดูแลระบบ');
             return;
-          }
-          const chatReplyText = buildArrearsReplyMessage(liffUserProfile.displayName, res.arrears);
-          const sent = await sendChatMessageFromLiff(chatReplyText); // ส่งข้อความสรุปยอดเข้าแชต LINE หากอยู่ในแอป LINE (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+          }         
+          try {
+            sessionStorage.removeItem(LIFF_NOTIFIED_SESSION_KEY); // ล้างธงแจ้งเตือนเดิมก่อน เพื่อให้ส่งข้อความสรุปยอดชุดใหม่หลังผูกชื่อได้ (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+          } catch (e) {}
+
+          const chatReplyText = buildArrearsReplyMessage(liffUserProfile.displayName, res.arrears); // สร้างข้อความสรุปยอดตามชื่อที่เพิ่งผูก (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+          const sent = await sendChatMessageFromLiff(chatReplyText); // ส่งข้อความเข้าแชต LINE และเก็บสถานะว่าส่งสำเร็จหรือไม่ (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
           setSelfMappingStatus(
             true,
             sent
@@ -805,10 +809,6 @@
               : `ผูกบัญชีกับชื่อ "${chosenName}" แล้ว (เปิดในแอป LINE เพื่อส่งข้อความเข้าแชตอัตโนมัติ)`
           );
           setTimeout(() => toggleSelfMappingBanner(false), 1200); // ซ่อนแบนเนอร์หลังผูกชื่อสำเร็จ (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
-
-          try {
-            sessionStorage.removeItem(LIFF_NOTIFIED_SESSION_KEY);
-          } catch (e) {}
         },
         (err) => {
           if (btn) btn.disabled = false;
