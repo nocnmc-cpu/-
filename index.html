@@ -1358,7 +1358,10 @@
       const loadingEl = document.getElementById('tableLoading');
       const mobileCardsEl = document.getElementById('mobileMemberCards');
       const containerEl = document.getElementById('tableContainer');
-      if (loadingEl) loadingEl.classList.remove('hidden');
+      if (loadingEl) {
+        loadingEl.classList.remove('hidden');
+        loadingEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sky-400 mr-2"></i>กำลังโหลดข้อมูลตาราง...'; // รีเซ็ตข้อความกำลังโหลดทุกครั้งที่เริ่มเรียกข้อมูล (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+      }
       if (mobileCardsEl) mobileCardsEl.classList.add('hidden');
       if (containerEl) containerEl.classList.add('hidden');
 
@@ -1367,7 +1370,10 @@
         [CURRENT_YEAR],
         bundle => {
           if (!bundle) {
-            if (loadingEl) loadingEl.classList.add('hidden');
+            if (loadingEl) {
+              loadingEl.classList.remove('hidden');
+              loadingEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-400 mr-2"></i>โหลดข้อมูลไม่สำเร็จ กรุณากดรีเฟรช'; // แจ้งเตือนเมื่อ Server คืนค่าว่าง (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+            }
             return;
           }
           applyNamesList(bundle.names);
@@ -1388,8 +1394,11 @@
           if (loadingEl) loadingEl.classList.add('hidden');
           renderTableViews(cachedTableRows);
         },
-        () => {
-          if (loadingEl) loadingEl.classList.add('hidden');
+        err => {
+          if (loadingEl) {
+            loadingEl.classList.remove('hidden');
+            loadingEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-400 mr-2"></i>โหลดข้อมูลไม่สำเร็จ: ${escapeHtml(err && err.message ? err.message : err)}`; // แสดงสาเหตุ error แทนการค้างโหลด (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+          }
           applyNamesList(cachedMemberNames);
         }
       );
