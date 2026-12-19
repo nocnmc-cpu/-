@@ -809,9 +809,6 @@
           try {
             sessionStorage.removeItem(LIFF_NOTIFIED_SESSION_KEY);
           } catch (e) {}
-
-          const chatReplyText = buildArrearsReplyMessage(liffUserProfile.displayName, res.arrears);
-          await sendChatMessageFromLiff(chatReplyText);
         },
         (err) => {
           if (btn) btn.disabled = false;
@@ -1358,24 +1355,41 @@
       const loadingEl = document.getElementById('tableLoading');
       const mobileCardsEl = document.getElementById('mobileMemberCards');
       const containerEl = document.getElementById('tableContainer');
+      let settled = false; // กันไม่ให้ timeout ทับผลลัพธ์หาก RPC ตอบกลับมาทีหลัง (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+
       if (loadingEl) {
         loadingEl.classList.remove('hidden');
-        loadingEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sky-400 mr-2"></i>กำลังโหลดข้อมูลตาราง...'; // รีเซ็ตข้อความกำลังโหลดทุกครั้งที่เริ่มเรียกข้อมูล (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+        loadingEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sky-400 mr-2"></i>กำลังโหลดข้อมูลตาราง...'; // รีเซ็ตสถานะโหลดทุกครั้ง (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
       }
       if (mobileCardsEl) mobileCardsEl.classList.add('hidden');
       if (containerEl) containerEl.classList.add('hidden');
+
+      const timerId = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        applyNamesList(cachedMemberNames);
+        if (loadingEl) {
+          loadingEl.classList.remove('hidden');
+          loadingEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-400 mr-2"></i>โหลดข้อมูลช้าผิดปกติ กรุณากดรีเฟรชหรือตรวจ Executions'; // ปลดอาการค้างเมื่อไม่มี callback (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+        }
+      }, 12000);
 
       callGasBackend(
         'getInitialDashboardBundle',
         [CURRENT_YEAR],
         bundle => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timerId);
+
           if (!bundle) {
             if (loadingEl) {
               loadingEl.classList.remove('hidden');
-              loadingEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-400 mr-2"></i>โหลดข้อมูลไม่สำเร็จ กรุณากดรีเฟรช'; // แจ้งเตือนเมื่อ Server คืนค่าว่าง (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+              loadingEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-400 mr-2"></i>โหลดข้อมูลไม่สำเร็จ กรุณากดรีเฟรช'; // แจ้งเตือนเมื่อผลลัพธ์ว่าง (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
             }
             return;
           }
+
           applyNamesList(bundle.names);
           memberStatusMap = bundle.paymentStatusMap || {};
           updateIncomePreview();
@@ -1395,9 +1409,13 @@
           renderTableViews(cachedTableRows);
         },
         err => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timerId);
+
           if (loadingEl) {
             loadingEl.classList.remove('hidden');
-            loadingEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-400 mr-2"></i>โหลดข้อมูลไม่สำเร็จ: ${escapeHtml(err && err.message ? err.message : err)}`; // แสดงสาเหตุ error แทนการค้างโหลด (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+            loadingEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-400 mr-2"></i>โหลดข้อมูลไม่สำเร็จ: ${escapeHtml(err && err.message ? err.message : err)}`; // แสดงสาเหตุ error (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
           }
           applyNamesList(cachedMemberNames);
         }
