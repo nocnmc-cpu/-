@@ -796,8 +796,15 @@
             setSelfMappingStatus(false, (res && res.message) || 'ผูกชื่อไม่สำเร็จ กรุณาแจ้งผู้ดูแลระบบ');
             return;
           }
-          setSelfMappingStatus(true, `ผูกบัญชีกับชื่อ "${chosenName}" เรียบร้อยแล้วครับ`);
-          setTimeout(() => toggleSelfMappingBanner(false), 1200);
+          const chatReplyText = buildArrearsReplyMessage(liffUserProfile.displayName, res.arrears);
+          const sent = await sendChatMessageFromLiff(chatReplyText); // ส่งข้อความสรุปยอดเข้าแชต LINE หากอยู่ในแอป LINE (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+          setSelfMappingStatus(
+            true,
+            sent
+              ? `ผูกบัญชีกับชื่อ "${chosenName}" และส่งสรุปยอดเข้าแชตแล้วครับ`
+              : `ผูกบัญชีกับชื่อ "${chosenName}" แล้ว (เปิดในแอป LINE เพื่อส่งข้อความเข้าแชตอัตโนมัติ)`
+          );
+          setTimeout(() => toggleSelfMappingBanner(false), 1200); // ซ่อนแบนเนอร์หลังผูกชื่อสำเร็จ (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
 
           try {
             sessionStorage.removeItem(LIFF_NOTIFIED_SESSION_KEY);
@@ -858,22 +865,19 @@
 
     async function sendChatMessageFromLiff(text) {
       if (typeof liff === 'undefined' || !liff.isInClient() || !text) {
-        return;
+        return false; // คืน false เมื่อไม่ได้เปิดในแอป LINE เพื่อแจ้งสถานะได้ถูกต้อง (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
       }
 
       try {
         if (sessionStorage.getItem(LIFF_NOTIFIED_SESSION_KEY) === '1') {
-          return;
+          return true;
         }
-        await liff.sendMessages([
-          {
-            type: 'text',
-            text: text
-          }
-        ]);
+        await liff.sendMessages([{ type: 'text', text: text }]);
         sessionStorage.setItem(LIFF_NOTIFIED_SESSION_KEY, '1');
+        return true;
       } catch (err) {
         console.warn('liff.sendMessages failed:', err);
+        return false;
       }
     }
 
@@ -884,8 +888,11 @@
 
       try {
         await liff.init({ liffId: LIFF_ID_FUND });
+        const inLineClient = typeof liff.isInClient === 'function' ? liff.isInClient() : isOpenedFromLineApp(); // ตรวจจาก LIFF SDK ร่วมกับ User-Agent (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
         if (!liff.isLoggedIn()) {
-          liff.login();
+          if (inLineClient) {
+            liff.login();
+          }
           return;
         }
 
@@ -905,10 +912,10 @@
             .withSuccessHandler(() => {
               callGasBackend(
                 'getMemberArrearsByUserId',
-                [profile.userId],
+                [profile.userId, activeYear || CURRENT_YEAR], // ส่งปีที่กำลังดูไปด้วยให้ยอดค้างสอดคล้องกัน (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
                 async (arrearsInfo) => {
                   const notMapped = !arrearsInfo || !arrearsInfo.foundMember;
-                  toggleSelfMappingBanner(notMapped, profile.displayName);
+                  toggleSelfMappingBanner(notMapped && inLineClient, profile.displayName);
                   const chatReplyText = buildArrearsReplyMessage(profile.displayName, arrearsInfo);
                   await sendChatMessageFromLiff(chatReplyText);
                 },
@@ -926,7 +933,7 @@
           const result = await resp.json();
           const arrearsInfo = result && result.arrears ? result.arrears : null;
           const notMapped = !arrearsInfo || !arrearsInfo.foundMember;
-          toggleSelfMappingBanner(notMapped, profile.displayName);
+          toggleSelfMappingBanner(notMapped && inLineClient, profile.displayName);
           const chatReplyText = buildArrearsReplyMessage(profile.displayName, arrearsInfo);
           await sendChatMessageFromLiff(chatReplyText);
         }
@@ -1810,17 +1817,36 @@
       const icon = document.getElementById('refreshIcon');
       if (icon) icon.classList.add('fa-spin');
 
-      loadSummaryCards();
-      loadMemberPaymentStatus();
-      if (activeDataView === 'expenses') {
-        loadRecentExpensesView();
-      } else {
-        loadTable(activeYear || CURRENT_YEAR);
-      }
-
-      setTimeout(() => {
-        if (icon) icon.classList.remove('fa-spin');
-      }, 600);
+      const targetYear = activeYear || CURRENT_YEAR;
+      callGasBackend(
+        'getInitialDashboardBundle',
+        [targetYear], // ดึงข้อมูลสรุป ตาราง และยอดค้างในรอบเดียวเพื่อลดการกะพริบ (เป็นคำอธิบาย ไม่ใช่ส่วนของคำสั่งจริง)
+        bundle => {
+          if (bundle) {
+            applyNamesList(bundle.names);
+            memberStatusMap = bundle.paymentStatusMap || {};
+            updateIncomePreview();
+            applySummaryData(bundle.summary);
+            applyYearsList(bundle.years, bundle.activeYear || targetYear);
+            memberArrearsData = bundle.arrears || { cutoffMonthStr: '', totalArrearsAmount: 0, members: {} };
+            cachedTableRows = Array.isArray(bundle.tableRows) ? bundle.tableRows : [];
+            if (activeDataView === 'expenses') {
+              loadRecentExpensesView();
+            } else {
+              renderTableViews(cachedTableRows);
+            }
+          }
+          if (icon) icon.classList.remove('fa-spin');
+        },
+        () => {
+          if (activeDataView === 'expenses') {
+            loadRecentExpensesView();
+          } else {
+            loadTable(targetYear);
+          }
+          if (icon) icon.classList.remove('fa-spin');
+        }
+      );
     }
 
     function handleIncomeSubmit(event) {
